@@ -90,7 +90,7 @@ FocusScope {
         else app.discover("", "")
     }
     function openHub(tab) { if (!curInst) return; hub.instId = curInst.id; if (tab) hub.tab = tab; hubOpen = true; hub.forceActiveFocus() }
-    function closeHub() { hubOpen = false; row.forceActiveFocus() }
+    function closeHub() { hubOpen = false; detail.focusManage() }
     function selectInstance(id) {
         group = ""; buildItems("i:" + id)
         if (!cur || cur.key !== "i:" + id) { const i = app.instById(id); if (i) { group = i.group || "__all__"; buildItems("i:" + id) } }
@@ -191,7 +191,7 @@ FocusScope {
                         else if (e.key === Qt.Key_Home) { lib.idx = 0; e.accepted = true }
                         else if (e.key === Qt.Key_End) { lib.idx = lib.items.length - 1; e.accepted = true }
                         else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { lib.activate(); e.accepted = true }
-                        else if (e.key === Qt.Key_Down) { if (lib.curInst) lib.openHub(); else if (lib.cur && lib.cur.type === "group") lib.enterGroup(lib.cur.gid); e.accepted = true }
+                        else if (e.key === Qt.Key_Down) { if (lib.cur && lib.cur.type !== "new") detail.focusActions(); e.accepted = true }
                         else if (e.key === Qt.Key_Escape || e.key === Qt.Key_Backspace) { if (lib.group !== "") { lib.leaveGroup(); e.accepted = true } }
                         else if (e.key === Qt.Key_O || e.key === Qt.Key_Menu) { if (lib.cur && lib.cur.type !== "new") app.openOptions(lib.cur); e.accepted = true }
                         else if (e.key === Qt.Key_F2 && lib.curInst) { sheet.rename(lib.curInst); e.accepted = true }

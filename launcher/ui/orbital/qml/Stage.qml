@@ -35,6 +35,9 @@ Item {
         id: layers
         anchors.fill: parent
         layer.enabled: stage.mode !== "" || stage.busy > 0
+        // the blur is soft anyway: render it at half size (a quarter of the pixels to blur)
+        layer.textureSize: Qt.size(Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2)))
+        layer.smooth: true
         layer.effect: MultiEffect {
             blurEnabled: theme.blur
             blur: stage.mode === "dim" ? 1.0 : stage.mode === "hub" ? 0.6 : 0.22 * stage.busy
@@ -56,7 +59,8 @@ Item {
                 scale: 1.04 + drift * 0.06
                 transform: Translate { x: -parent.width * 0.03 * drift; y: -parent.height * 0.01 * drift }
                 SequentialAnimation on drift {
-                    running: theme.motion && stage.front === index
+                    // no drift while blurred (it would re-blur the whole screen every frame) or while the window is in the background
+                    running: theme.motion && stage.front === index && stage.mode === "" && stage.busy === 0 && Qt.application.state === Qt.ApplicationActive
                     loops: Animation.Infinite
                     NumberAnimation { from: 0; to: 1; duration: 40000; easing.type: Easing.InOutSine }
                     NumberAnimation { from: 1; to: 0; duration: 40000; easing.type: Easing.InOutSine }

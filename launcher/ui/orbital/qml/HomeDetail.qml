@@ -7,6 +7,7 @@ ColumnLayout {
     property var item: null
     property var inst: null
     spacing: 14
+    function focusManage() { if (manageBtn.visible) manageBtn.forceActiveFocus(); else focusActions() }
     function focusActions() { if (playBtn.visible) playBtn.forceActiveFocus(); else if (groupBtn.visible) groupBtn.forceActiveFocus() }
     readonly property var upd: inst ? app.updates[inst.id] : null
 
@@ -74,6 +75,7 @@ ColumnLayout {
             onClicked: lib.activate()
             KeyNavigation.right: manageBtn
             Keys.onUpPressed: lib.takeFocus()
+            Keys.onDownPressed: if (lib.curInst) lib.openHub()
             Keys.onEscapePressed: lib.takeFocus()
         }
         Btn {
@@ -82,6 +84,7 @@ ColumnLayout {
             onClicked: lib.openHub()
             KeyNavigation.left: playBtn; KeyNavigation.right: acctBtn2
             Keys.onUpPressed: lib.takeFocus()
+            Keys.onDownPressed: if (lib.curInst) lib.openHub()
             Keys.onEscapePressed: lib.takeFocus()
         }
         Btn {
@@ -90,6 +93,7 @@ ColumnLayout {
             onClicked: app.openAccounts(acctBtn2, d.inst ? d.inst.id : "")
             KeyNavigation.left: manageBtn; KeyNavigation.right: moreBtn
             Keys.onUpPressed: lib.takeFocus()
+            Keys.onDownPressed: if (lib.curInst) lib.openHub()
             Keys.onEscapePressed: lib.takeFocus()
             Avatar { anchors.centerIn: parent; size: 26; account: bridge.defaultAccount }
             ToolTipLite { text: "Play as…"; shown: false }
@@ -100,6 +104,7 @@ ColumnLayout {
             onClicked: app.openOptions(lib.cur)
             KeyNavigation.left: acctBtn2
             Keys.onUpPressed: lib.takeFocus()
+            Keys.onDownPressed: if (lib.curInst) lib.openHub()
             Keys.onEscapePressed: lib.takeFocus()
         }
     }

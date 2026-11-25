@@ -72,6 +72,8 @@ FocusScope {
     }
     // check managed packs for updates once at start and every few hours
     function checkUpdates() { bridge.instances.forEach(function (i) { if (i.managed) catalog.checkPackUpdate(i.id) }) }
+    property bool warm: false
+    Timer { interval: 2500; running: true; onTriggered: app.warm = true }
     Timer { interval: 1500; running: true; onTriggered: app.checkUpdates() }
     Timer { interval: 3 * 3600 * 1000; running: true; repeat: true; onTriggered: app.checkUpdates() }
 
@@ -187,11 +189,11 @@ FocusScope {
             clip: true
             readonly property real inL: 16
             readonly property real inR: theme.side
-            Loader { id: discoverLoader; anchors.fill: parent; anchors.leftMargin: views.inL; anchors.rightMargin: views.inR; visible: app.tabIndex === 0; active: visible || item; source: "Discover.qml" }
+            Loader { id: discoverLoader; anchors.fill: parent; anchors.leftMargin: views.inL; anchors.rightMargin: views.inR; visible: app.tabIndex === 0; active: false; onVisibleChanged: if (visible) active = true; Component.onCompleted: if (visible) active = true; asynchronous: true; source: "Discover.qml" }
             Loader { id: libLoader; anchors.fill: parent; anchors.leftMargin: views.inL; anchors.rightMargin: views.inR; visible: app.tabIndex === 1; source: "Library.qml" }
-            Loader { anchors.fill: parent; anchors.leftMargin: views.inL; anchors.rightMargin: views.inR; visible: app.tabIndex === 2; active: visible || item; source: "ScreenshotsView.qml" }
-            Loader { anchors.fill: parent; anchors.leftMargin: views.inL; anchors.rightMargin: views.inR; visible: app.tabIndex === 3; active: visible || item; source: "ServersView.qml" }
-            Loader { anchors.fill: parent; anchors.leftMargin: views.inL; anchors.rightMargin: views.inR; visible: app.tabIndex === 4; active: visible || item; source: "SettingsView.qml" }
+            Loader { anchors.fill: parent; anchors.leftMargin: views.inL; anchors.rightMargin: views.inR; visible: app.tabIndex === 2; active: false; onVisibleChanged: if (visible) active = true; Component.onCompleted: if (visible) active = true; asynchronous: true; source: "ScreenshotsView.qml" }
+            Loader { anchors.fill: parent; anchors.leftMargin: views.inL; anchors.rightMargin: views.inR; visible: app.tabIndex === 3; active: false; onVisibleChanged: if (visible) active = true; Component.onCompleted: if (visible) active = true; asynchronous: true; source: "ServersView.qml" }
+            Loader { anchors.fill: parent; anchors.leftMargin: views.inL; anchors.rightMargin: views.inR; visible: app.tabIndex === 4; active: false; onVisibleChanged: if (visible) active = true; Component.onCompleted: if (visible) active = true; Connections { target: app; function onWarmChanged() { parent.active = true } } asynchronous: true; source: "SettingsView.qml" }
         }
 
         HintBar { Layout.fillWidth: true }

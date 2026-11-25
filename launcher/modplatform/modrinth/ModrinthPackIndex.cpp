@@ -52,6 +52,13 @@ void Modrinth::loadIndexedPack(ModPlatform::IndexedPack& pack, QJsonObject& obj)
     pack.description = obj["description"].toString("");
 
     pack.logoUrl = obj["icon_url"].toString("");
+    pack.coverUrl = obj["featured_gallery"].toString("");
+    if (pack.coverUrl.isEmpty()) {
+        const auto g = obj["gallery"].toArray();
+        if (!g.isEmpty())
+            pack.coverUrl = g.first().isString() ? g.first().toString() : g.first().toObject()["url"].toString();
+    }
+    pack.coverThumb = pack.coverUrl;
     pack.logoName = QString("%1.%2").arg(obj["slug"].toString(), QFileInfo(QUrl(pack.logoUrl).fileName()).suffix());
 
     if (obj.contains("author")) {

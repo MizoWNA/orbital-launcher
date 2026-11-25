@@ -1,0 +1,218 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Effects
+
+// Orbital shell. Context objects provided by C++ (or preview/): bridge, catalog, prefs, orbitalTasks.
+FocusScope {
+    id: app
+    focus: true
+
+    Theme {
+        id: theme
+        accent: prefs.get("accent", "#4f9dff")
+        motion: prefs.get("motion", true)
+        blur: prefs.get("blur", true)
+        // "auto": keyboard glyphs until a controller is used, then that controller's own glyphs
+        property string glyphPref: prefs.get("glyphs", "auto")
+        glyphs: glyphPref !== "auto" ? glyphPref : gamepad.usingPad ? gamepad.style : "keyboard"
+        // user's size, shrunk on short windows (e.g. a half-height tiled window) so the home still fits
+        property real tileBase: ({ small: 112, medium: 132, large: 156 })[prefs.get("tileSize", "medium")] || 132
+        tile: Math.round(tileBase * Math.max(0.7, Math.min(1, app.height / 900)))
+        tileFocus: tile * 1.4
+        side: Math.max(16, Math.min(56, app.width * 0.04))
+    }
+    Connections {
+        target: prefs
+        function onChanged(key) {
+            if (key === "accent") theme.accent = prefs.get("accent", "#4f9dff")
+            else if (key === "motion") theme.motion = prefs.get("motion", true)
+            else if (key === "blur") theme.blur = prefs.get("blur", true)
+            else if (key === "glyphs") theme.glyphPref = prefs.get("glyphs", "auto")
+            else if (key === "tileSize") theme.tileBase = ({ small: 112, medium: 132, large: 156 })[prefs.get("tileSize", "medium")] || 132
+        }
+    }
+    FontLoader { source: "fonts/Inter.ttf" }
+    FontLoader { source: "fonts/Sora.ttf" }
+    FontLoader { source: "fonts/Silkscreen-Regular.ttf" }
+    FontLoader { source: "fonts/Silkscreen-Bold.ttf" }
+
+    readonly property var tabNames: ["Discover", "Library", "Screenshots", "Servers", "Settings"]
+    property int tabIndex: 1
+    property var focusInst: null          // instance under focus in the Library row (drives the hero)
+    property var updates: ({})            // instanceId -> modpack update info
+    property string discoverTarget: ""   // instance Discover installs mods/packs into
+    readonly property bool overlayOpen: sheet.open || accountsPop.open || dialogs.open || lightbox.open
+    readonly property var lib: libLoader.item
+
+    function goTab(i) {
+        tabIndex = (i + tabNames.length) % tabNames.length
+        Qt.callLater(function () { const v = views.children[tabIndex]; if (v && v.item && v.item.takeFocus) v.item.takeFocus(); else if (v) v.forceActiveFocus() })
+    }
+    function showToast(text, error) { toasts.push(text, !!error) }
+    function openOptions(target) { sheet.show(target) }
+    function openAccounts(anchorItem, launchFor) { accountsPop.show(anchorItem, launchFor || "") }
+    function confirm(title, body, okText, danger, cb) { dialogs.confirm(title, body, okText, danger, cb) }
+    function prompt(title, label, value, okText, cb) { dialogs.prompt(title, label, value, okText, cb) }
+    function instById(id) { const l = bridge.instances; for (let i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null }
+    function loaderColor(l) { return ({ Vanilla: "#6cc04a", Fabric: "#dbb68a", Forge: "#e0703a", NeoForge: "#f28c38", Quilt: "#a98cff", LiteLoader: "#7fa7d9" })[l] || "#9aa3b5" }
+    function discover(kind, query) { goTab(0); Qt.callLater(function () { const d = views.children[0].item; if (d) d.open(kind || "", query || "") }) }
+
+    Connections {
+        target: bridge
+        function onToast(text, error) { app.showToast(text, error) }
+    }
+    Connections {
+        target: catalog
+        function onMessage(text, error) { app.showToast(text, error) }
+        function onPackUpdateChecked(id, info) { const u = Object.assign({}, app.updates); u[id] = info; app.updates = u }
+    }
+    Connections {
+        target: orbitalTasks
+        function onTaskFinished(title, ok, error) { if (!ok) app.showToast(title + " failed: " + error, true) }
+    }
+    // check managed packs for updates once at start and every few hours
+    function checkUpdates() { bridge.instances.forEach(function (i) { if (i.managed) catalog.checkPackUpdate(i.id) }) }
+    Timer { interval: 1500; running: true; onTriggered: app.checkUpdates() }
+    Timer { interval: 3 * 3600 * 1000; running: true; repeat: true; onTriggered: app.checkUpdates() }
+
+    Rectangle { anchors.fill: parent; color: theme.voidColor }
+
+    Stage {
+        id: stage
+        anchors.fill: parent
+        inst: app.focusInst
+        mode: app.overlayOpen || app.tabIndex !== 1 ? "dim" : (app.lib && app.lib.hubOpen ? "hub" : "")
+    }
+
+    // drop files / links anywhere to import them
+    DropArea {
+        anchors.fill: parent
+        onDropped: (drop) => { if (drop.hasUrls) { bridge.importUrls(drop.urls); drop.accept() } }
+    }
+
+    ColumnLayout {
+        id: chrome
+        anchors.fill: parent
+        anchors.leftMargin: theme.side
+        anchors.rightMargin: theme.side
+        spacing: 0
+
+        // ---- top bar
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: 18
+            Layout.bottomMargin: 6
+            spacing: 16
+
+            Rectangle {
+                id: acctBtn
+                Layout.preferredHeight: 44
+                Layout.preferredWidth: acctRow.implicitWidth + 18
+                radius: 22
+                color: acctMouse.containsMouse ? theme.hover : "transparent"
+                RowLayout {
+                    id: acctRow
+                    anchors.left: parent.left; anchors.leftMargin: 4
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 10
+                    Avatar { account: bridge.defaultAccount; size: 36; ring: true }
+                    Column {
+                        Text { text: bridge.defaultAccount ? bridge.defaultAccount.name : "No account"; color: theme.ink; font.family: theme.ui; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Row {
+                            spacing: 5
+                            Rectangle { width: 6; height: 6; radius: 3; anchors.verticalCenter: parent.verticalCenter; color: bridge.defaultAccount ? theme.ok : theme.danger }
+                            Text { text: bridge.defaultAccount ? bridge.defaultAccount.type : "Add one in Settings"; color: theme.ink3; font.family: theme.ui; font.pixelSize: 11 }
+                        }
+                    }
+                }
+                MouseArea { id: acctMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.openAccounts(acctBtn) }
+            }
+            Item { Layout.fillWidth: true }
+            IconButton {
+                icon: "dl"; tip: "Downloads"
+                dot: orbitalTasks.activeCount > 0
+                onClicked: dock.expanded = !dock.expanded
+            }
+            IconButton { icon: "search"; tip: "Search  /"; onClicked: app.discover("", "") }
+            IconButton { icon: "gear"; tip: "Settings"; onClicked: app.goTab(4) }
+            Text {
+                id: clock
+                Layout.leftMargin: 12
+                color: theme.ink; font.family: theme.ui; font.pixelSize: 15; font.weight: Font.Medium
+                font.features: { "tnum": 1 }
+                text: Qt.formatTime(new Date(), Qt.locale().timeFormat(Locale.ShortFormat))
+                Timer { interval: 5000; running: true; repeat: true; onTriggered: clock.text = Qt.formatTime(new Date(), Qt.locale().timeFormat(Locale.ShortFormat)) }
+            }
+        }
+
+        // ---- tabs
+        Row {
+            Layout.topMargin: 6
+            Layout.bottomMargin: 2
+            spacing: 4
+            Kc { key: "Q"; anchors.verticalCenter: parent.verticalCenter; MouseArea { anchors.fill: parent; onClicked: app.goTab(app.tabIndex - 1) } }
+            Item { width: 4; height: 1 }
+            Repeater {
+                model: app.tabNames
+                delegate: Rectangle {
+                    required property int index
+                    required property string modelData
+                    height: 36
+                    width: tl.implicitWidth + 32
+                    radius: 18
+                    color: app.tabIndex === index ? Qt.rgba(1, 1, 1, 0.15) : "transparent"
+                    Behavior on color { ColorAnimation { duration: theme.durFast } }
+                    Text {
+                        id: tl
+                        anchors.centerIn: parent
+                        text: modelData
+                        color: app.tabIndex === index || tm.containsMouse ? theme.ink : theme.ink2
+                        font.family: theme.ui; font.pixelSize: 14; font.weight: Font.Medium
+                    }
+                    MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.goTab(index) }
+                }
+            }
+            Item { width: 4; height: 1 }
+            Kc { key: "E"; anchors.verticalCenter: parent.verticalCenter; MouseArea { anchors.fill: parent; onClicked: app.goTab(app.tabIndex + 1) } }
+        }
+
+        // ---- views
+        Item {
+            id: views
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            // extend past the side gutters so focus rings and row overflow aren't cut; content is inset again below
+            Layout.leftMargin: -16
+            Layout.rightMargin: -theme.side
+            clip: true
+            readonly property real inL: 16
+            readonly property real inR: theme.side
+            Loader { id: discoverLoader; anchors.fill: parent; anchors.leftMargin: views.inL; anchors.rightMargin: views.inR; visible: app.tabIndex === 0; active: visible || item; source: "Discover.qml" }
+            Loader { id: libLoader; anchors.fill: parent; anchors.leftMargin: views.inL; anchors.rightMargin: views.inR; visible: app.tabIndex === 1; source: "Library.qml" }
+            Loader { anchors.fill: parent; anchors.leftMargin: views.inL; anchors.rightMargin: views.inR; visible: app.tabIndex === 2; active: visible || item; source: "ScreenshotsView.qml" }
+            Loader { anchors.fill: parent; anchors.leftMargin: views.inL; anchors.rightMargin: views.inR; visible: app.tabIndex === 3; active: visible || item; source: "ServersView.qml" }
+            Loader { anchors.fill: parent; anchors.leftMargin: views.inL; anchors.rightMargin: views.inR; visible: app.tabIndex === 4; active: visible || item; source: "SettingsView.qml" }
+        }
+
+        HintBar { Layout.fillWidth: true }
+    }
+
+    TaskDock { id: dock }
+    Toasts { id: toasts }
+    OptionsSheet { id: sheet }
+    AccountsPopover { id: accountsPop }
+    Lightbox { id: lightbox }
+    Dialogs { id: dialogs }
+
+    // ---- global keys (children handle theirs first)
+    Keys.onPressed: (e) => {
+        if (app.overlayOpen) return
+        if (e.key === Qt.Key_Q && !(e.modifiers & Qt.ControlModifier)) { app.goTab(app.tabIndex - 1); e.accepted = true }
+        else if (e.key === Qt.Key_E && !(e.modifiers & Qt.ControlModifier)) { app.goTab(app.tabIndex + 1); e.accepted = true }
+        else if (e.key === Qt.Key_Slash) { app.discover("", ""); e.accepted = true }
+        else if (e.key === Qt.Key_Escape && app.tabIndex !== 1) { app.goTab(1); e.accepted = true }
+        else if (e.key === Qt.Key_Comma && (e.modifiers & Qt.ControlModifier)) { app.goTab(4); e.accepted = true }
+        else if (e.key === Qt.Key_N && (e.modifiers & Qt.ControlModifier)) { app.discover("", ""); e.accepted = true }
+    }
+    Component.onCompleted: goTab(1)
+}

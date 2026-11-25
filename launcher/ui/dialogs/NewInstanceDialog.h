@@ -60,6 +60,8 @@ class NewInstanceDialog : public QDialog, public BasePageProvider {
     ~NewInstanceDialog();
 
     void updateDialogState();
+    /** Open the dialog on a specific page (vanilla, import, modrinth, flame, ftb, atl, technic, ...). */
+    void selectPage(const QString& pageId);
 
     void setSuggestedPack(const QString& name = QString(), InstanceTask* task = nullptr);
     void setSuggestedPack(const QString& name, QString version, InstanceTask* task = nullptr);

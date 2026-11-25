@@ -44,6 +44,12 @@
 
 #include "MainWindow.h"
 #include "ui_MainWindow.h"
+#include "ui/orbital/OrbitalBridge.h"
+#include "ui/orbital/OrbitalPrefs.h"
+#include "ui/orbital/OrbitalView.h"
+
+#include <QStackedWidget>
+#include <QTimer>
 
 #include <QDir>
 #include <QFileInfo>
@@ -435,6 +441,75 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     view->setFocus();
 
     retranslateUi();
+
+    if (OrbitalPrefs::orbitalEnabled())
+        setOrbitalMode(true);
+}
+
+void MainWindow::setOrbitalMode(bool on)
+{
+    if (on) {
+        if (!m_stack) {
+            m_stack = new QStackedWidget(this);
+            m_stack->addWidget(takeCentralWidget());
+            setCentralWidget(m_stack);
+        }
+        if (!m_orbital) {
+            m_orbital = new OrbitalView(this, m_stack);
+            m_stack->addWidget(m_orbital);
+            connect(m_orbital->bridge(), &OrbitalBridge::classicUiRequested, this,
+                    [this](bool classic) { QTimer::singleShot(0, this, [this, classic] { setOrbitalMode(!classic); }); });
+        }
+        if (!m_orbitalActive)
+            m_classicState = saveState();
+        m_orbitalActive = true;
+        m_stack->setCurrentWidget(m_orbital);
+        applyOrbitalChrome();
+        m_orbital->setFocus();
+        return;
+    }
+    if (!m_orbitalActive)
+        return;
+    m_orbitalActive = false;
+    for (auto it = m_classicShortcutContexts.cbegin(); it != m_classicShortcutContexts.cend(); ++it)
+        if (it.key())
+            it.key()->setShortcutContext(it.value());
+    m_classicShortcutContexts.clear();
+    setContextMenuPolicy(Qt::DefaultContextMenu);
+    m_stack->setCurrentIndex(0);
+    restoreState(m_classicState);
+    updateMainToolBar();
+    statusBar()->setVisible(APPLICATION->settings()->get("StatusBarVisible").toBool());
+    view->setFocus();
+}
+
+void MainWindow::restoreWindowState(const QByteArray& state)
+{
+    restoreState(state);
+    if (m_orbitalActive) {
+        m_classicState = state;
+        applyOrbitalChrome();
+    }
+}
+
+void MainWindow::applyOrbitalChrome()
+{
+    if (!m_orbitalActive)
+        return;
+    ui->menuBar->setVisible(false);
+    ui->mainToolBar->setVisible(false);
+    ui->instanceToolBar->setVisible(false);
+    ui->newsToolBar->setVisible(false);
+    statusBar()->setVisible(false);
+    setContextMenuPolicy(Qt::NoContextMenu);
+    // The classic actions keep their shortcuts (Delete, Backspace, Ctrl+N...). Orbital handles keys itself,
+    // so pin them to their (hidden) widgets instead of the window while the shell is up.
+    for (auto action : findChildren<QAction*>()) {
+        if (action->shortcut().isEmpty() || m_classicShortcutContexts.contains(action))
+            continue;
+        m_classicShortcutContexts.insert(action, action->shortcutContext());
+        action->setShortcutContext(Qt::WidgetShortcut);
+    }
 }
 
 // macOS always has a native menu bar, so these fixes are not applicable
@@ -442,7 +517,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 #ifndef Q_OS_MAC
 void MainWindow::keyReleaseEvent(QKeyEvent* event)
 {
-    if (event->key() == Qt::Key_Alt && !APPLICATION->settings()->get("MenuBarInsteadOfToolBar").toBool())
+    if (event->key() == Qt::Key_Alt && !m_orbitalActive && !APPLICATION->settings()->get("MenuBarInsteadOfToolBar").toBool())
         ui->menuBar->setVisible(!ui->menuBar->isVisible());
     else
         QMainWindow::keyReleaseEvent(event);
@@ -494,7 +569,7 @@ QMenu* MainWindow::createPopupMenu()
 }
 void MainWindow::setStatusBarVisibility(bool state)
 {
-    statusBar()->setVisible(state);
+    statusBar()->setVisible(state && !m_orbitalActive);
     APPLICATION->settings()->set("StatusBarVisible", state);
 }
 void MainWindow::lockToolbars(bool state)
@@ -596,6 +671,7 @@ void MainWindow::updateMainToolBar()
     ui->menuBar->setVisible(APPLICATION->settings()->get("MenuBarInsteadOfToolBar").toBool());
     ui->mainToolBar->setVisible(ui->menuBar->isNativeMenuBar() || !APPLICATION->settings()->get("MenuBarInsteadOfToolBar").toBool());
     ui->actionCAT->setVisible(APPLICATION->settings()->get("CatButtonVisible").toBool());
+    applyOrbitalChrome();
 }
 
 void MainWindow::updateLaunchButton()
@@ -898,7 +974,7 @@ void MainWindow::on_actionCopyInstance_triggered()
     runModalTask(task.get());
 }
 
-void MainWindow::addInstance(const QString& url, const QMap<QString, QString>& extra_info)
+void MainWindow::addInstance(const QString& url, const QMap<QString, QString>& extra_info, const QString& initialPage)
 {
     QString groupName;
     do {
@@ -919,6 +995,8 @@ void MainWindow::addInstance(const QString& url, const QMap<QString, QString>& e
     }
 
     NewInstanceDialog newInstDlg(groupName, url, extra_info, this);
+    if (url.isEmpty())
+        newInstDlg.selectPage(initialPage);
     if (!newInstDlg.exec())
         return;
 
@@ -1378,7 +1456,7 @@ void MainWindow::globalSettingsClosed()
     updateStatusCenter();
     // This needs to be done to prevent UI elements disappearing in the event the config is changed
     // but Prism Launcher exits abnormally, causing the window state to never be saved:
-    APPLICATION->settings()->set("MainWindowState", QString::fromUtf8(saveState().toBase64()));
+    APPLICATION->settings()->set("MainWindowState", QString::fromUtf8((m_orbitalActive ? m_classicState : saveState()).toBase64()));
     update();
 }
 

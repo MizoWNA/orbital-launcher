@@ -54,6 +54,8 @@ class NewsChecker;
 class QToolButton;
 class InstanceProxyModel;
 class LabeledToolButton;
+class OrbitalView;
+class QStackedWidget;
 class QLabel;
 class MinecraftLauncher;
 class BaseProfilerFactory;
@@ -67,6 +69,7 @@ class MainWindow;
 }
 class MainWindow : public QMainWindow {
     Q_OBJECT
+    friend class OrbitalBridge;
 
    public:
     explicit MainWindow(QWidget* parent = 0);
@@ -81,6 +84,12 @@ class MainWindow : public QMainWindow {
     void updatesAllowedChanged(bool allowed);
 
     void processURLs(QList<QUrl> urls);
+
+    /** Swap between the Orbital QML shell and the classic widget UI. */
+    void setOrbitalMode(bool on);
+    bool orbitalMode() const { return m_orbitalActive; }
+    /** restoreState() that keeps the classic layout intact while Orbital hides the chrome. */
+    void restoreWindowState(const QByteArray& state);
    signals:
     void isClosing();
 
@@ -221,7 +230,7 @@ class MainWindow : public QMainWindow {
    private:
     void retranslateUi();
 
-    void addInstance(const QString& url = QString(), const QMap<QString, QString>& extra_info = {});
+    void addInstance(const QString& url = QString(), const QMap<QString, QString>& extra_info = {}, const QString& initialPage = QString());
     void activateInstance(BaseInstance* instance);
     void setCatBackground(bool enabled);
     void updateInstanceToolIcon(QString new_icon);
@@ -254,4 +263,12 @@ class MainWindow : public QMainWindow {
 
     // managed by the application object
     Task* m_versionLoadTask = nullptr;
+
+    // Orbital shell
+    void applyOrbitalChrome();
+    QStackedWidget* m_stack = nullptr;
+    OrbitalView* m_orbital = nullptr;
+    bool m_orbitalActive = false;
+    QByteArray m_classicState;
+    QHash<QAction*, Qt::ShortcutContext> m_classicShortcutContexts;
 };

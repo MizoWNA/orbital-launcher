@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <functional>
+
+#include <QObject>
+#include <QTimer>
+#include <QVariant>
+
+class MainWindow;
+class BaseInstance;
+class MinecraftInstance;
+class OrbitalTasks;
+class OrbitalCatalog;
+class OrbitalJava;
+class OrbitalPrefs;
+class QQmlEngine;
+
+/**
+ * Everything the Orbital QML shell can ask the launcher to do. It talks to the core models
+ * directly for the common paths (instances, accounts, worlds, servers, screenshots,
+ * settings), and hands off to MainWindow's existing actions or classic dialogs for the rest.
+ */
+class OrbitalBridge : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QVariantList instances READ instances NOTIFY instancesChanged)
+    Q_PROPERTY(QStringList groups READ groups NOTIFY instancesChanged)
+    Q_PROPERTY(QString selectedId READ selectedId NOTIFY selectedIdChanged)
+    Q_PROPERTY(QVariantList accounts READ accounts NOTIFY accountsChanged)
+    Q_PROPERTY(QVariantMap defaultAccount READ defaultAccount NOTIFY accountsChanged)
+    Q_PROPERTY(QVariantList news READ news NOTIFY newsChanged)
+    Q_PROPERTY(QObject* tasks READ tasksObject CONSTANT)
+    Q_PROPERTY(QObject* catalog READ catalogObject CONSTANT)
+    Q_PROPERTY(QString version READ version CONSTANT)
+    Q_PROPERTY(QString launcherName READ launcherName CONSTANT)
+    Q_PROPERTY(bool updaterEnabled READ updaterEnabled CONSTANT)
+    Q_PROPERTY(int systemMemoryMB READ systemMemoryMB CONSTANT)
+    Q_PROPERTY(bool canUndoTrash READ canUndoTrash NOTIFY instancesChanged)
+
+   public:
+    OrbitalBridge(MainWindow* window, QObject* parent = nullptr);
+
+    QVariantList instances() const { return m_instances; }
+    QStringList groups() const;
+    QString selectedId() const { return m_selectedId; }
+    QVariantList accounts() const;
+    QVariantMap defaultAccount() const;
+    QVariantList news() const;
+    QObject* tasksObject() const;
+    QObject* catalogObject() const;
+    OrbitalTasks* tasks() const { return m_tasks; }
+    QString version() const;
+    QString launcherName() const;
+    bool updaterEnabled() const;
+    int systemMemoryMB() const;
+    bool canUndoTrash() const;
+
+    // ---- instances
+    Q_INVOKABLE QVariantMap instance(const QString& id) const;
+    Q_INVOKABLE void select(const QString& id);
+    // fetch the instance's Java runtime into the shared library now (no-op if it's there)
+    Q_INVOKABLE void ensureJava(const QString& id);
+    Q_INVOKABLE void launch(const QString& id, const QString& mode = "normal");
+    Q_INVOKABLE void launchWithAccount(const QString& id, int accountIndex);
+    Q_INVOKABLE void launchToServer(const QString& id, const QString& address);
+    Q_INVOKABLE void launchToWorld(const QString& id, const QString& worldFolder);
+    Q_INVOKABLE void kill(const QString& id);
+    Q_INVOKABLE void edit(const QString& id, const QString& page = QString());
+    Q_INVOKABLE void openFolder(const QString& id, const QString& sub = QString());
+    Q_INVOKABLE bool rename(const QString& id, const QString& newName);
+    Q_INVOKABLE void changeIcon(const QString& id);
+    Q_INVOKABLE void setGroup(const QString& id, const QString& group);
+    Q_INVOKABLE void renameGroup(const QString& from, const QString& to);
+    Q_INVOKABLE void copy(const QString& id);
+    Q_INVOKABLE void exportInstance(const QString& id, const QString& format);
+    Q_INVOKABLE void createShortcut(const QString& id);
+    Q_INVOKABLE void remove(const QString& id);
+    Q_INVOKABLE void undoTrash();
+    Q_INVOKABLE void addInstance(const QString& page = QString());
+    Q_INVOKABLE void importFile();
+    Q_INVOKABLE void importUrls(const QVariantList& urls);
+    Q_INVOKABLE void pickHeroImage(const QString& id);
+    Q_INVOKABLE void clearHeroImage(const QString& id);
+    Q_INVOKABLE void setPinned(const QString& id, bool pinned);
+    Q_INVOKABLE void resetPlaytime(const QString& id);
+
+    // ---- per-instance content
+    Q_INVOKABLE QObject* resourceModel(const QString& id, const QString& kind);
+    Q_INVOKABLE QVariantList worlds(const QString& id);
+    Q_INVOKABLE bool deleteWorld(const QString& id, const QString& folder);
+    Q_INVOKABLE QVariantList servers(const QString& id) const;
+    Q_INVOKABLE bool addServer(const QString& id, const QString& name, const QString& address);
+    Q_INVOKABLE bool editServer(const QString& id, int index, const QString& name, const QString& address);
+    Q_INVOKABLE bool removeServer(const QString& id, int index);
+    Q_INVOKABLE bool moveServer(const QString& id, int index, int delta);
+    Q_INVOKABLE void pingServers(const QString& id);
+    Q_INVOKABLE QVariantList screenshots(const QString& id) const;
+    Q_INVOKABLE QVariantList allScreenshots() const;
+    Q_INVOKABLE bool deleteScreenshot(const QString& path);
+    Q_INVOKABLE void openPath(const QString& path);
+    Q_INVOKABLE void openUrl(const QString& url);
+    Q_INVOKABLE void copyImageToClipboard(const QString& path);
+    Q_INVOKABLE void setScreenshotAsHero(const QString& id, const QString& path);
+    Q_INVOKABLE QVariantList components(const QString& id);
+    Q_INVOKABLE QString notes(const QString& id) const;
+    Q_INVOKABLE void setNotes(const QString& id, const QString& text);
+    Q_INVOKABLE QVariant instanceSetting(const QString& id, const QString& key) const;
+    Q_INVOKABLE void setInstanceSetting(const QString& id, const QString& key, const QVariant& value);
+    Q_INVOKABLE QVariant globalSetting(const QString& key) const;
+    Q_INVOKABLE void setGlobalSetting(const QString& key, const QVariant& value);
+    Q_INVOKABLE void browseJava(const QString& id);
+
+    // ---- accounts
+    Q_INVOKABLE void setDefaultAccount(int index);
+    Q_INVOKABLE void manageAccounts();
+    Q_INVOKABLE void manageSkins();
+
+    // ---- launcher
+    Q_INVOKABLE void openSettings(const QString& page = QString());
+    Q_INVOKABLE void openLauncherFolder(const QString& which);
+    Q_INVOKABLE void checkForUpdates();
+    Q_INVOKABLE void reloadNews();
+    Q_INVOKABLE void about();
+    Q_INVOKABLE void openHelp(const QString& which);
+    Q_INVOKABLE void clearMetadata();
+    Q_INVOKABLE void setClassicUi(bool classic);
+    Q_INVOKABLE QString formatDuration(qint64 seconds) const;
+    Q_INVOKABLE QString formatRelative(qint64 msecsSinceEpoch) const;
+
+   signals:
+    void instancesChanged();
+    void selectedIdChanged();
+    void accountsChanged();
+    void newsChanged();
+    void serverPinged(const QString& id, int index, int players);
+    void serversChanged(const QString& id);
+    void worldsChanged(const QString& id);
+    void screenshotsChanged();
+    void heroChanged(const QString& id);
+    void toast(const QString& text, bool error);
+    void classicUiRequested(bool classic);
+
+   private:
+    BaseInstance* inst(const QString& id) const;
+    MinecraftInstance* mcInst(const QString& id) const;
+    bool selectInClassic(const QString& id);
+    QVariantMap buildInstance(BaseInstance* instance) const;
+    QString heroFor(BaseInstance* instance) const;
+    void requestBanner(BaseInstance* instance) const;
+    void withJava(const QString& id, std::function<void()> launchFn);
+    void scheduleRebuild();
+    void rebuild();
+
+    MainWindow* m_window;
+    OrbitalTasks* m_tasks;
+    OrbitalCatalog* m_catalog;
+    OrbitalJava* m_java;
+    QVariantList m_instances;
+    QString m_selectedId;
+    QTimer m_rebuildTimer;
+    mutable QSet<QString> m_bannerRequested;
+};

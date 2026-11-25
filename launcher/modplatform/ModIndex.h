@@ -172,6 +172,8 @@ struct IndexedPack {
     QList<ModpackAuthor> authors;
     QString logoName;
     QString logoUrl;
+    QString coverUrl;    // large cover / first screenshot, empty when the platform has none
+    QString coverThumb;  // smaller version of the same for grid cards
     QString websiteUrl;
     Side side = Side::NoSide;
 

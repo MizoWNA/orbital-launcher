@@ -25,6 +25,13 @@ void FlameMod::loadIndexedPack(ModPlatform::IndexedPack& pack, QJsonObject& obj)
         pack.logoUrl = logo["url"].toString();
     }
 
+    const auto shots = obj["screenshots"].toArray();
+    if (!shots.isEmpty()) {
+        const auto s = shots.first().toObject();
+        pack.coverUrl = s["url"].toString();
+        pack.coverThumb = s["thumbnailUrl"].toString(pack.coverUrl);
+    }
+
     auto authors = obj["authors"].toArray();
     if (!authors.isEmpty()) {
         pack.authors.clear();

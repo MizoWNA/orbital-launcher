@@ -849,6 +849,34 @@ SET(LAUNCHER_SOURCES
     ui/GuiUtil.cpp
     ui/MainWindow.h
     ui/MainWindow.cpp
+
+    # Orbital (QML shell)
+    ui/orbital/OrbitalBridge.h
+    ui/orbital/OrbitalBridge.cpp
+    ui/orbital/OrbitalCatalog.h
+    ui/orbital/OrbitalCatalog.cpp
+    ui/orbital/OrbitalSources.h
+    ui/orbital/OrbitalSources.cpp
+    ui/orbital/OrbitalImageProvider.h
+    ui/orbital/OrbitalImageProvider.cpp
+    ui/orbital/OrbitalJava.h
+    ui/orbital/OrbitalJava.cpp
+    ui/orbital/OrbitalGamepad.h
+    ui/orbital/OrbitalGamepad.cpp
+    ui/orbital/OrbitalHub.h
+    ui/orbital/OrbitalHub.cpp
+    ui/orbital/OrbitalMedia.h
+    ui/orbital/OrbitalMedia.cpp
+    ui/orbital/OrbitalPrefs.h
+    ui/orbital/OrbitalPrefs.cpp
+    ui/orbital/OrbitalResourceModel.h
+    ui/orbital/OrbitalResourceModel.cpp
+    ui/orbital/OrbitalSettings.h
+    ui/orbital/OrbitalSettings.cpp
+    ui/orbital/OrbitalTasks.h
+    ui/orbital/OrbitalTasks.cpp
+    ui/orbital/OrbitalView.h
+    ui/orbital/OrbitalView.cpp
     ui/InstanceWindow.h
     ui/InstanceWindow.cpp
     ui/ViewLogWindow.h
@@ -1240,6 +1268,7 @@ qt_add_resources(LAUNCHER_RESOURCES
     resources/flat_white/flat_white.qrc
     resources/documents/documents.qrc
     resources/shaders/shaders.qrc
+    ui/orbital/qml/orbital.qrc
     "${CMAKE_CURRENT_BINARY_DIR}/../${Launcher_Branding_LogoQRC}"
 )
 
@@ -1279,6 +1308,12 @@ target_link_libraries(Launcher_logic
     Qt${QT_VERSION_MAJOR}::Widgets
 )
 
+# Orbital controller support (optional: without SDL3 the launcher simply has no gamepad input)
+find_package(SDL3 CONFIG QUIET)
+if(SDL3_FOUND)
+    target_link_libraries(Launcher_logic SDL3::SDL3)  # OrbitalGamepad.cpp picks it up via __has_include
+endif()
+
 if(TARGET PkgConfig::libqrencode)
     target_link_libraries(Launcher_logic PkgConfig::libqrencode)
 else()
@@ -1312,6 +1347,10 @@ target_link_libraries(Launcher_logic
     Qt${QT_VERSION_MAJOR}::Widgets
     Qt${QT_VERSION_MAJOR}::NetworkAuth
     Qt${QT_VERSION_MAJOR}::OpenGL
+    Qt${QT_VERSION_MAJOR}::Qml
+    Qt${QT_VERSION_MAJOR}::Quick
+    Qt${QT_VERSION_MAJOR}::QuickWidgets
+    Qt${QT_VERSION_MAJOR}::QuickControls2
     ${Launcher_QT_DBUS}
     ${Launcher_QT_LIBS}
 )

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <QElapsedTimer>
 #include <QQuickWidget>
+#include <QVector>
 
 class MainWindow;
 class OrbitalBridge;
@@ -23,6 +25,8 @@ class OrbitalView : public QQuickWidget {
     /** Dev hook (ORBITAL_DEV_DIR set): save a frame of the shell as <dir>/<name>. */
     Q_INVOKABLE void snap(const QString& name);
     // dev hook: press and release a key in the scene, as if typed (key = Qt.Key_*, text for printable keys)
+    // dev hook: logs frame-interval stats since the last call under `label`, then resets
+    Q_INVOKABLE void frameStats(const QString& label);
     Q_INVOKABLE void key(int key, int modifiers = 0, const QString& text = QString());
 
    private:
@@ -30,4 +34,9 @@ class OrbitalView : public QQuickWidget {
 
     OrbitalBridge* m_bridge;
     QString m_devDir;
+    QElapsedTimer m_frameClock;
+    QVector<double> m_frameMs;
+    QVector<double> m_renderMs;
+    qint64 m_lastFrameNs = 0;
+    qint64 m_renderStartNs = 0;
 };

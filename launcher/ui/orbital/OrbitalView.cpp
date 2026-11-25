@@ -14,6 +14,7 @@
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickStyle>
+#include <algorithm>
 
 #include "OrbitalBridge.h"
 #include "OrbitalGamepad.h"
@@ -85,6 +86,33 @@ void OrbitalView::key(int key, int modifiers, const QString& text)
     QCoreApplication::sendEvent(target, &release);
 }
 
+void OrbitalView::frameStats(const QString& label)
+{
+    auto v = m_frameMs;
+    auto r = m_renderMs;
+    m_frameMs.clear();
+    m_renderMs.clear();
+    m_lastFrameNs = 0;
+    if (v.isEmpty()) {
+        qInfo().noquote() << "FRAMES" << label << "n=0";
+        return;
+    }
+    std::sort(v.begin(), v.end());
+    std::sort(r.begin(), r.end());
+    double sum = 0;
+    int late = 0, drops = 0;
+    for (double x : v) {
+        sum += x;
+        if (x > 20.0) late++;
+        if (x > 33.0) drops++;
+    }
+    auto pct = [](const QVector<double>& a, double p) { return a[qMin<int>(a.size() - 1, int(a.size() * p))]; };
+    qInfo().noquote() << QString("FRAMES %1 n=%2 avg=%3ms p50=%4 p95=%5 p99=%6 max=%7 >20ms=%8 >33ms=%9 | submit(before->swapped) p50=%10 p95=%11 max=%12")
+                             .arg(label).arg(v.size()).arg(sum / v.size(), 0, 'f', 1).arg(pct(v, .5), 0, 'f', 1).arg(pct(v, .95), 0, 'f', 1)
+                             .arg(pct(v, .99), 0, 'f', 1).arg(v.last(), 0, 'f', 1).arg(late).arg(drops)
+                             .arg(pct(r, .5), 0, 'f', 1).arg(pct(r, .95), 0, 'f', 1).arg(r.last(), 0, 'f', 1);
+}
+
 void OrbitalView::snap(const QString& name)
 {
     if (m_devDir.isEmpty())
@@ -103,6 +131,15 @@ void OrbitalView::snap(const QString& name)
 void OrbitalView::setupDevHook(const QString& dir)
 {
     m_devDir = dir;
+    m_frameClock.start();
+    connect(quickWindow(), &QQuickWindow::beforeRendering, this, [this] { m_renderStartNs = m_frameClock.nsecsElapsed(); }, Qt::DirectConnection);
+    connect(quickWindow(), &QQuickWindow::afterRendering, this, [this] {
+        const qint64 now = m_frameClock.nsecsElapsed();
+        if (m_lastFrameNs)
+            m_frameMs.append((now - m_lastFrameNs) / 1e6);
+        m_renderMs.append((now - m_renderStartNs) / 1e6);
+        m_lastFrameNs = now;
+    }, Qt::DirectConnection);
     QDir().mkpath(dir);
     rootContext()->setContextProperty("win", this);
     rootContext()->setContextProperty("main", rootObject());

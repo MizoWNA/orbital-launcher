@@ -2,22 +2,40 @@ import QtQuick
 
 // Procedural Minecraft-style pixel panorama. Used as the hero fallback and as tile art when an
 // instance has no screenshot or banner. Ported from the mockup's paint().
-Canvas {
-    id: cv
+Item {
+    id: root
     property string biome: "plains"
     property string time: "day"     // day | dusk | night
     property int seed: 1
     property int cols: 80
+
+    // The scene is blocks, so paint it at a few pixels per block into a small canvas and let the scene graph
+    // scale that up (nearest neighbour keeps the blocks crisp). ~30x fewer pixels to rasterise and upload than
+    // painting at screen size, and resizing the item (tile focus animation) no longer repaints anything.
+    readonly property int ppb: width / Math.max(1, cols) > 14 ? 4 : 2
+    readonly property int cw: Math.max(1, cols * ppb)
+    readonly property int ch: width < 2 || height < 2 ? 1 : Math.max(1, Math.min(4 * cw, Math.round(cw * height / width)))
+
+  Canvas {
+    id: cv
+    width: root.cw; height: root.ch
+    visible: root.width >= 2 && root.height >= 2
+    transformOrigin: Item.TopLeft
+    transform: Scale { xScale: root.width / Math.max(1, root.cw); yScale: root.height / Math.max(1, root.ch) }
     renderTarget: Canvas.Image
     renderStrategy: Canvas.Immediate
     antialiasing: false
+    smooth: false
 
-    onBiomeChanged: requestPaint()
-    onTimeChanged: requestPaint()
-    onSeedChanged: requestPaint()
-    onColsChanged: requestPaint()
     onWidthChanged: requestPaint()
     onHeightChanged: requestPaint()
+    Connections {
+        target: root
+        function onBiomeChanged() { cv.requestPaint() }
+        function onTimeChanged() { cv.requestPaint() }
+        function onSeedChanged() { cv.requestPaint() }
+        function onColsChanged() { cv.requestPaint() }
+    }
 
     readonly property var pal: ({
         plains: { sky: ["#6fa8ff", "#cfe4ff"], top: "#62a83c", dirt: "#7b5636", stone: "#7d7f87", leaves: "#3d8a2c", trunk: "#6a4a2c", tree: .07 },
@@ -44,13 +62,13 @@ Canvas {
 
     onPaint: {
         var ctx = getContext("2d")
-        var W = width, H = height
-        if (W < 2 || H < 2) return
+        var W = cv.width, H = cv.height
+        if (root.width < 2 || root.height < 2 || W < 2 || H < 2) return
         ctx.reset()
         var B = W / cols, rows = Math.ceil(H / B)
-        var r = rng(seed * 7919 + 17)
-        var P = pal[biome] || pal.plains
-        var T = P.fixedSky ? "fixed" : time
+        var r = rng(root.seed * 7919 + 17)
+        var P = pal[root.biome] || pal.plains
+        var T = P.fixedSky ? "fixed" : root.time
         var sky = T === "night" ? ["#050a1c", "#17264d"] : T === "dusk" ? ["#2c356e", "#f39a6b"] : P.sky
         var lf = T === "night" ? .42 : T === "dusk" ? .78 : 1
         var g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1])
@@ -100,7 +118,7 @@ Canvas {
                 }
             }
         }
-        if (biome === "sky") {
+        if (root.biome === "sky") {
             function isle(cx, ty, half, f) {
                 for (var L = 0; L <= half + 2; L++) {
                     var hw = L < 2 ? half : half - (L - 1); if (hw < 0) break
@@ -117,7 +135,7 @@ Canvas {
             ctx.fillStyle = hz; ctx.fillRect(0, 0, W, H)
             return
         }
-        if (biome === "end") {
+        if (root.biome === "end") {
             var ecx = cols * .5, span = cols * .42, ph = r() * 6
             var tops = []
             for (x = Math.floor(ecx - span); x <= Math.ceil(ecx + span); x++) {
@@ -157,7 +175,7 @@ Canvas {
             }
             hts.push(Math.round(hg))
         }
-        if (biome === "nether") {
+        if (root.biome === "nether") {
             for (x = 0; x < cols; x++) {
                 var ch = Math.round(rows * .1 + Math.sin(x * .2 + ph2) * rows * .05 + r() * 1.5)
                 for (y = 0; y < ch; y++) blk(x, y, P.stone, .8)
@@ -179,7 +197,7 @@ Canvas {
                 ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.fillRect(Math.floor(x * B), Math.floor((rows - sea) * B), Math.ceil(B), Math.max(1, Math.round(B * .3)))
             }
         }
-        if (biome === "nether") {
+        if (root.biome === "nether") {
             var lvl = Math.round(rows * .17)
             for (x = 0; x < cols; x++) if (hts[x] < lvl) for (y = rows - lvl; y < rows - hts[x]; y++) blk(x, y, "#ff7a1a", 1, 1)
             var gl = ctx.createLinearGradient(0, H, 0, H * .45); gl.addColorStop(0, "rgba(255,110,30,.38)"); gl.addColorStop(1, "rgba(255,110,30,0)")
@@ -194,4 +212,5 @@ Canvas {
         }
         if (T === "dusk") { ctx.fillStyle = "rgba(255,120,60,.1)"; ctx.fillRect(0, 0, W, H) }
     }
+}
 }

@@ -223,8 +223,13 @@ ColumnLayout {
         ListView {
             id: list
             width: parent.width
-            height: contentHeight
-            interactive: false
+            // virtualised: a pack can have hundreds of rows, so the list scrolls itself instead of being laid out in full
+            height: Math.min(contentHeight, Math.max(360, app.height - 300))
+            interactive: contentHeight > height
+            clip: true
+            cacheBuffer: 400
+            reuseItems: true
+            boundsBehavior: Flickable.StopAtBounds
             model: p.model
             currentIndex: -1
             keyNavigationEnabled: true
@@ -270,9 +275,16 @@ ColumnLayout {
                         Text { width: parent.width; text: [rowItem.version, rowItem.fileName].filter(x => x).join("  ·  ") + (rowItem.issues ? "  ·  ⚠ " + rowItem.issues : ""); color: rowItem.issues ? theme.danger : theme.ink3; font.family: theme.ui; font.pixelSize: 12; elide: Text.ElideMiddle }
                     }
                     Text { text: rowItem.provider; visible: rowItem.provider.length > 0 && rowItem.provider !== "Unknown"; color: theme.ink3; font.family: theme.ui; font.pixelSize: 12 }
-                    IconButton { icon: "info"; size: 30; tip: "Details"; visible: rm.containsMouse; onClicked: p.openDetail(rowItem.index) }
-                    IconButton { icon: "trash"; size: 30; tip: "Delete"; visible: rm.containsMouse
-                                 onClicked: { const i = rowItem.index; app.confirm("Delete " + rowItem.name + "?", "The file is removed from this instance.", "Delete", true, () => p.model.remove(i)) } }
+                    Loader {
+                        active: rm.containsMouse
+                        visible: active
+                        sourceComponent: Row {
+                            spacing: 14
+                            IconButton { icon: "info"; size: 30; tip: "Details"; onClicked: p.openDetail(rowItem.index) }
+                            IconButton { icon: "trash"; size: 30; tip: "Delete"
+                                         onClicked: { const i = rowItem.index; app.confirm("Delete " + rowItem.name + "?", "The file is removed from this instance.", "Delete", true, () => p.model.remove(i)) } }
+                        }
+                    }
                     Toggle { activeFocusOnTab: false; checked: rowItem.active; onToggled: (v) => p.model.setEnabled(rowItem.index, v) }
                 }
                 MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; z: -1

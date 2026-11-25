@@ -51,7 +51,13 @@ FocusScope {
     // drive the hero from the focused tile (computed from cur directly: curInst may not be re-evaluated yet here)
     readonly property var heroInst: !cur ? null : cur.type === "inst" ? app.instById(cur.inst.id) : cur.type === "group" ? cur.list[0] : null
     onHeroInstChanged: app.focusInst = heroInst
-    onCurChanged: if (cur && cur.type === "inst") bridge.select(cur.inst.id)
+    // mirroring the focus into the classic window's selection costs ~20 ms, so wait until the row stops moving
+    onCurChanged: if (cur && cur.type === "inst") selectTimer.restart()
+    Timer {
+        id: selectTimer
+        interval: 250
+        onTriggered: if (lib.cur && lib.cur.type === "inst") bridge.select(lib.cur.inst.id)
+    }
     Component.onDestruction: app.focusInst = null
     onIdxChanged: row.currentIndex = idx
 

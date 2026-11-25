@@ -973,6 +973,12 @@ QVariantList OrbitalBridge::accounts() const
         m["index"] = n;
         m["name"] = a->profileName().isEmpty() ? a->displayName() : a->profileName();
         m["type"] = a->typeString();
+        const auto kind = a->accountType();
+        m["typeLabel"] = kind == AccountType::Ely ? QStringLiteral("Ely.by") : kind == AccountType::Offline ? QStringLiteral("Offline") : QStringLiteral("Microsoft");
+        // the launcher only keeps the skin it fetched; Ely.by accounts without one fall back to the skin server
+        m["hasFace"] = !a->getFace(8, 8).isNull();
+        m["remoteSkin"] = kind == AccountType::Ely && !a->profileName().isEmpty()
+                              ? QString("https://skinsystem.ely.by/skins/%1.png").arg(a->profileName()) : QString();
         m["profileId"] = a->profileId();
         m["faceUrl"] = a->profileId().isEmpty() ? QString() : QString("image://orbital/face/%1").arg(a->profileId());
         m["isDefault"] = def && def == a;

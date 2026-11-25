@@ -63,7 +63,7 @@ Item {
                         Column {
                             Layout.fillWidth: true
                             Text { text: modelData.name; color: theme.ink; font.family: theme.ui; font.pixelSize: 14; font.weight: Font.Medium }
-                            Text { text: modelData.type + (modelData.valid === false ? " · needs sign-in" : ""); color: modelData.valid === false ? theme.danger : theme.ink3; font.family: theme.ui; font.pixelSize: 12 }
+                            Text { text: modelData.typeLabel + (modelData.valid === false ? " · needs sign-in" : ""); color: modelData.valid === false ? theme.danger : theme.ink3; font.family: theme.ui; font.pixelSize: 12 }
                         }
                         Icon { visible: modelData.isDefault; name: "check"; size: 16; color: theme.ok }
                     }

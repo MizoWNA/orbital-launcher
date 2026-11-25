@@ -166,6 +166,7 @@ FocusScope {
                 Layout.fillWidth: true
                 Layout.maximumWidth: 1000
                 active: !!hub.inst
+                asynchronous: true   // build the page off the slide animation's critical path
                 source: hub.sources[hub.tab] || ""
                 onLoaded: {
                     item.instId = Qt.binding(() => hub.instId)

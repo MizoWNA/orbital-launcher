@@ -15,10 +15,26 @@ Rectangle {
         id: face
         anchors.fill: parent
         anchors.margins: av.ring ? 2 : 0
-        source: av.account && av.account.faceUrl ? av.account.faceUrl : ""
+        source: av.account && av.account.hasFace ? av.account.faceUrl : ""
         smooth: false
         sourceSize: Qt.size(64, 64)
-        visible: status === Image.Ready
+        visible: av.account && av.account.hasFace && status === Image.Ready
     }
-    Icon { anchors.centerIn: parent; visible: !face.visible; name: "user"; size: av.size * 0.55; color: theme.ink2 }
+    // no stored skin (e.g. Ely.by): crop the face + hat layer out of the skin file ourselves
+    Image {
+        id: remote
+        anchors.fill: parent
+        anchors.margins: av.ring ? 2 : 0
+        source: face.visible || !av.account || !av.account.remoteSkin ? "" : av.account.remoteSkin
+        sourceClipRect: Qt.rect(8, 8, 8, 8)
+        smooth: false
+        visible: status === Image.Ready
+        Image {
+            anchors.fill: parent
+            source: remote.source
+            sourceClipRect: Qt.rect(40, 8, 8, 8)
+            smooth: false
+        }
+    }
+    Icon { anchors.centerIn: parent; visible: !face.visible && !remote.visible; name: "user"; size: av.size * 0.55; color: theme.ink2 }
 }

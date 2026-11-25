@@ -123,7 +123,7 @@ FocusScope {
                         Row {
                             spacing: 5
                             Rectangle { width: 6; height: 6; radius: 3; anchors.verticalCenter: parent.verticalCenter; color: bridge.defaultAccount ? theme.ok : theme.danger }
-                            Text { text: bridge.defaultAccount ? bridge.defaultAccount.type : "Add one in Settings"; color: theme.ink3; font.family: theme.ui; font.pixelSize: 11 }
+                            Text { text: bridge.defaultAccount ? bridge.defaultAccount.typeLabel : "Add one in Settings"; color: theme.ink3; font.family: theme.ui; font.pixelSize: 11 }
                         }
                     }
                 }

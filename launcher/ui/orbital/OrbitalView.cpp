@@ -2,6 +2,7 @@
 #include "OrbitalView.h"
 
 #include <QCoreApplication>
+#include <QApplication>
 #include <QDebug>
 #include <QDir>
 #include <QFile>
@@ -123,6 +124,18 @@ void OrbitalView::snap(const QString& name)
     if (grabFramebuffer().save(part, "PNG")) {
         QFile::remove(path);
         QFile::rename(part, path);
+    }
+}
+
+void OrbitalView::snapWindows(const QString& prefix)
+{
+    if (m_devDir.isEmpty())
+        return;
+    int n = 0;
+    for (auto w : QApplication::topLevelWidgets()) {
+        if (!w->isVisible() || w == window())
+            continue;
+        w->grab().save(QDir(m_devDir).filePath(QString("%1-%2.png").arg(prefix).arg(n++)), "PNG");
     }
 }
 

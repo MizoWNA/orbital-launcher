@@ -24,6 +24,7 @@ class OrbitalView : public QQuickWidget {
 
     /** Dev hook (ORBITAL_DEV_DIR set): save a frame of the shell as <dir>/<name>. */
     Q_INVOKABLE void snap(const QString& name);
+    Q_INVOKABLE void snapWindows(const QString& prefix);   // dev only: grabs every other visible top-level widget
     // dev hook: press and release a key in the scene, as if typed (key = Qt.Key_*, text for printable keys)
     // dev hook: logs frame-interval stats since the last call under `label`, then resets
     Q_INVOKABLE void frameStats(const QString& label);

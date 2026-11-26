@@ -39,13 +39,14 @@
 #include "Application.h"
 #include "HintOverrideProxyStyle.h"
 #include "rainbow.h"
+#include "ui/orbital/OrbitalWidgetStyle.h"
 
 void ITheme::apply(bool)
 {
     APPLICATION->setStyleSheet(QString());
     QApplication::setStyle(new HintOverrideProxyStyle(QStyleFactory::create(qtTheme())));
     QApplication::setPalette(colorScheme());
-    APPLICATION->setStyleSheet(appStyleSheet());
+    APPLICATION->setStyleSheet(appStyleSheet() + orbitalWidgetStyleSheet());
     QDir::setSearchPaths("theme", searchPaths());
 }
 

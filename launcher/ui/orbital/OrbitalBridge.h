@@ -139,6 +139,7 @@ class OrbitalBridge : public QObject {
     void heroChanged(const QString& id);
     void toast(const QString& text, bool error);
     void classicUiRequested(bool classic);
+    void hubRequested(const QString& id, const QString& tab);   // open an instance's hub inside the shell
 
    private:
     BaseInstance* inst(const QString& id) const;

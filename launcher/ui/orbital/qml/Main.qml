@@ -22,6 +22,14 @@ FocusScope {
         side: Math.max(16, Math.min(56, app.width * 0.04))
     }
     Connections {
+        target: bridge
+        function onHubRequested(id, tab) {
+            app.dismissOverlays()
+            app.goTab(1)
+            if (app.lib) { app.lib.selectInstance(id); app.lib.openHub(tab) }
+        }
+    }
+    Connections {
         target: prefs
         function onChanged(key) {
             if (key === "accent") theme.accent = prefs.get("accent", "#4f9dff")
@@ -44,6 +52,13 @@ FocusScope {
     readonly property bool overlayOpen: sheet.open || accountsPop.open || dialogs.open || lightbox.open
     readonly property var lib: libLoader.item
 
+    function openSettings(section) {
+        dismissOverlays(); goTab(4)
+        const v = views.children[4]
+        if (v && v.item) v.item.openSection(section)
+        else if (v) { v.active = true; Qt.callLater(function () { if (v.item) v.item.openSection(section) }) }
+    }
+    function dismissOverlays() { sheet.open = false; accountsPop.open = false; lightbox.open = false }
     function goTab(i) {
         tabIndex = (i + tabNames.length) % tabNames.length
         Qt.callLater(function () { const v = views.children[tabIndex]; if (v && v.item && v.item.takeFocus) v.item.takeFocus(); else if (v) v.forceActiveFocus() })

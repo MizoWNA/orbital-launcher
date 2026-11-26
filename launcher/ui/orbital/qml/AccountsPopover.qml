@@ -85,7 +85,7 @@ Item {
                     Row { anchors.verticalCenter: parent.verticalCenter; x: 14; spacing: 12
                         Icon { name: modelData[0]; size: 16; color: theme.ink2 }
                         Text { text: modelData[1]; color: theme.ink; font.family: theme.ui; font.pixelSize: 13 } }
-                    MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { ap.close(); modelData[2] === "skins" ? bridge.manageSkins() : bridge.manageAccounts() } }
+                    MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { ap.close(); modelData[2] === "skins" ? bridge.manageSkins() : app.openSettings("Accounts") } }
                 }
             }
         }

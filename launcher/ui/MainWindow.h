@@ -88,6 +88,8 @@ class MainWindow : public QMainWindow {
     /** Swap between the Orbital QML shell and the classic widget UI. */
     void setOrbitalMode(bool on);
     bool orbitalMode() const { return m_orbitalActive; }
+    /** Shows an instance's page (console, mods, ...) inside the Orbital shell. Returns false when the classic UI is active. */
+    bool orbitalShowInstance(const QString& id, const QString& page);
     /** restoreState() that keeps the classic layout intact while Orbital hides the chrome. */
     void restoreWindowState(const QByteArray& state);
    signals:

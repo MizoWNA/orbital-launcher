@@ -1721,6 +1721,8 @@ InstanceWindow* Application::showInstanceWindow(BaseInstance* instance, QString 
     if (!instance)
         return nullptr;
     auto id = instance->id();
+    if (m_mainWindow && m_mainWindow->orbitalShowInstance(id, page))
+        return nullptr;  // Orbital shows instance pages inside its own window
     QMutexLocker locker(&m_instanceExtrasMutex);
     auto& extras = m_instanceExtras[id];
     auto& window = extras.window;

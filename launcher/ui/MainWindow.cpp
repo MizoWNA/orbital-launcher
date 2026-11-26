@@ -446,6 +446,23 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         setOrbitalMode(true);
 }
 
+bool MainWindow::orbitalShowInstance(const QString& id, const QString& page)
+{
+    if (!m_orbitalActive || !m_orbital)
+        return false;
+    QString tab = page;
+    if (page == "console" || page == "log" || page == "minecraft-log")
+        tab = "logs";
+    else if (page == "mods" || page == "worlds" || page == "version" || page == "servers" || page == "settings" || page == "notes" || page == "logs")
+        tab = page;
+    else
+        tab = QString();
+    emit m_orbital->bridge()->hubRequested(id, tab);
+    raise();
+    activateWindow();
+    return true;
+}
+
 void MainWindow::setOrbitalMode(bool on)
 {
     if (on) {

@@ -41,6 +41,12 @@
 
 #include "InstanceList.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "ui/orbital/OrbitalBridge.h"
+
+static OrbitalBridge* shell()
+{
+    return APPLICATION->orbitalBridge();
+}
 
 QString askToUpdateInstanceDirName(BaseInstance* instance, const QString& oldName, const QString& newName, QWidget* parent)
 {
@@ -61,13 +67,22 @@ QString askToUpdateInstanceDirName(BaseInstance* instance, const QString& oldNam
 
     // Check for conflict
     if (QDir(newRoot).exists()) {
+        if (auto* b = shell()) {
+            emit b->toast(QObject::tr("The folder \"%1\" already exists, so only the name was changed.").arg(QFileInfo(newRoot).fileName()), true);
+            return QString();
+        }
         QMessageBox::warning(parent, QObject::tr("Cannot rename instance"),
                              QObject::tr("New instance root (%1) already exists. <br />Only the metadata will be renamed.").arg(newRoot));
         return QString();
     }
 
     // Ask if we should rename
-    if (renamingMode == "AskEverytime") {
+    if (renamingMode == "AskEverytime" && shell()) {
+        if (!shell()->askConfirm(QObject::tr("Rename instance folder?"),
+                                 QObject::tr("Would you also like to rename the instance folder?\n\nOld name: %1\nNew name: %2").arg(oldName, newName),
+                                 QObject::tr("Rename folder")))
+            return QString();
+    } else if (renamingMode == "AskEverytime") {
         auto checkBox = new QCheckBox(QObject::tr("&Remember my choice"), parent);
         auto dialog =
             CustomMessageBox::selectable(parent, QObject::tr("Rename instance folder"),
@@ -94,6 +109,10 @@ QString askToUpdateInstanceDirName(BaseInstance* instance, const QString& oldNam
 
     // Now we can confirm that a renaming is happening
     if (!instance->syncInstanceDirName(newRoot)) {
+        if (auto* b = shell()) {
+            emit b->toast(QObject::tr("Could not rename the instance folder; only the name was changed."), true);
+            return QString();
+        }
         QMessageBox::warning(parent, QObject::tr("Cannot rename instance"),
                              QObject::tr("An error occurred when performing the following renaming operation: <br/>"
                                          " - Old instance root: %1<br/>"
@@ -108,6 +127,12 @@ QString askToUpdateInstanceDirName(BaseInstance* instance, const QString& oldNam
 bool checkLinkedInstances(const QString& id, QWidget* parent, const QString& verb)
 {
     auto linkedInstances = APPLICATION->instances()->getLinkedInstancesById(id);
+    if (!linkedInstances.empty() && shell()) {
+        return shell()->askConfirm(QObject::tr("There are linked instances"),
+                                   QObject::tr("The following instance(s) might reference files in this instance:\n\n%1\n\n%2 it could break the other instance(s).")
+                                       .arg(linkedInstances.join("\n"), verb),
+                                   QObject::tr("Proceed"), true);
+    }
     if (!linkedInstances.empty()) {
         auto response = CustomMessageBox::selectable(parent, QObject::tr("There are linked instances"),
                                                      QObject::tr("The following instance(s) might reference files in this instance:\n\n"

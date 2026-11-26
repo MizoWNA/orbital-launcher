@@ -23,6 +23,8 @@ class OrbitalTasks : public QAbstractListModel {
 
     /** Track and start a task. Takes ownership of raw tasks (deleteLater when finished). */
     int run(Task* task, const QString& title, std::function<void(bool ok, const QString& error)> onDone = {});
+    /** Track a task the caller keeps ownership of (never deleted here). */
+    int watch(Task* task, const QString& title);
     int run(Task::Ptr task, const QString& title, std::function<void(bool ok, const QString& error)> onDone = {});
 
     int rowCount(const QModelIndex& parent = {}) const override;
@@ -53,7 +55,7 @@ class OrbitalTasks : public QAbstractListModel {
         QString state = "running";  // running | succeeded | failed | aborted
         QString error;
     };
-    int track(Task* task, Task::Ptr owner, const QString& title, std::function<void(bool, const QString&)> onDone);
+    int track(Task* task, Task::Ptr owner, const QString& title, std::function<void(bool, const QString&)> onDone, bool takeOwnership = true);
     int rowOf(int id) const;
     void finish(int id, const QString& state, const QString& error);
 

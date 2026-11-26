@@ -6,6 +6,8 @@
 #include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
+#include <QEventLoop>
+#include <QTimer>
 #include <QFileDialog>
 #include <QImage>
 #include <QJsonArray>
@@ -146,6 +148,9 @@ bool writeServers(BaseInstance* inst, const QList<ServerEntry>& servers)
 
 OrbitalBridge::OrbitalBridge(MainWindow* window, QObject* parent) : QObject(parent), m_window(window)
 {
+    m_syncSelectionTimer.setSingleShot(true);
+    m_syncSelectionTimer.setInterval(3000);
+    connect(&m_syncSelectionTimer, &QTimer::timeout, this, [this] { APPLICATION->settings()->set("SelectedInstance", m_selectedId); });
     m_tasks = new OrbitalTasks(this);
     m_catalog = new OrbitalCatalog(m_tasks, window, this);
     m_java = new OrbitalJava(m_tasks, this);
@@ -455,7 +460,9 @@ void OrbitalBridge::select(const QString& id)
     if (id == m_selectedId)
         return;
     m_selectedId = id;
-    selectInClassic(id);
+    // Mirroring the focus into the classic window's selection froze the UI for up to a second on big modpacks.
+    // Actions that need it call selectInClassic() themselves, so only remember the choice here.
+    m_syncSelectionTimer.start();
     emit selectedIdChanged();
 }
 
@@ -509,7 +516,7 @@ void OrbitalBridge::launchToWorld(const QString& id, const QString& worldFolder)
 void OrbitalBridge::kill(const QString& id)
 {
     if (auto i = inst(id); i && i->isRunning())
-        APPLICATION->kill(i);
+        APPLICATION->kill(i, true);  // the shell asks in its own dialog first
 }
 
 void OrbitalBridge::edit(const QString& id, const QString& page)
@@ -605,7 +612,7 @@ void OrbitalBridge::createShortcut(const QString& id)
 void OrbitalBridge::remove(const QString& id)
 {
     if (selectInClassic(id))
-        m_window->on_actionDeleteInstance_triggered();
+        m_window->deleteSelectedInstanceConfirmed();   // the shell already confirmed
     scheduleRebuild();
 }
 
@@ -1117,4 +1124,69 @@ QString OrbitalBridge::formatRelative(qint64 ms) const
     if (days < 365)
         return days < 60 ? tr("Last month") : tr("%1 months ago").arg(days / 30);
     return QLocale().toString(then.date(), QLocale::ShortFormat);
+}
+
+void OrbitalBridge::dialogAnswered(int id, bool ok, const QString& value)
+{
+    auto it = m_dialogs.find(id);
+    if (it == m_dialogs.end() || it->done)
+        return;
+    it->done = true;
+    it->ok = ok;
+    it->value = value;
+}
+
+bool OrbitalBridge::runDialog(const QString& mode, const QString& title, const QString& body, const QString& okText, bool danger, QString* value)
+{
+    const int id = m_nextDialog++;
+    m_dialogs.insert(id, {});
+    emit dialogRequested(id, mode, title, body, okText, danger, value ? *value : QString());
+    QEventLoop loop;
+    QTimer poll;
+    connect(&poll, &QTimer::timeout, &loop, [&] {
+        if (m_dialogs.value(id).done)
+            loop.quit();
+    });
+    poll.start(30);
+    loop.exec();
+    const auto r = m_dialogs.take(id);
+    if (value)
+        *value = r.value;
+    return r.ok;
+}
+
+bool OrbitalBridge::askConfirm(const QString& title, const QString& body, const QString& okText, bool danger)
+{
+    return runDialog("confirm", title, body, okText, danger, nullptr);
+}
+
+QString OrbitalBridge::askPrompt(const QString& title, const QString& label, const QString& value, const QString& okText, bool* accepted)
+{
+    QString v = value;
+    const bool ok = runDialog("prompt", title, label, okText, false, &v);
+    if (accepted)
+        *accepted = ok;
+    return ok ? v : QString();
+}
+
+QString OrbitalBridge::askChoice(const QString& title, const QString& body, const QList<QPair<QString, QString>>& options)
+{
+    QJsonArray arr;
+    for (const auto& o : options)
+        arr.append(QJsonArray{ o.first, o.second });
+    QString v = QString::fromUtf8(QJsonDocument(arr).toJson(QJsonDocument::Compact));
+    return runDialog("choose", title, body, QString(), false, &v) ? v : QString();
+}
+
+bool OrbitalBridge::waitForTask(Task* task, const QString& title)
+{
+    if (!task)
+        return false;
+    if (task->isFinished())
+        return task->wasSuccessful();
+    QEventLoop loop;
+    connect(task, &Task::finished, &loop, &QEventLoop::quit);
+    m_tasks->watch(task, title);   // shows in the task pill; the caller keeps ownership
+    loop.exec();
+    return task->wasSuccessful();
 }

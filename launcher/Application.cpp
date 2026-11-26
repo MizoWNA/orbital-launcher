@@ -1578,7 +1578,7 @@ bool Application::launch(BaseInstance* instance,
     return false;
 }
 
-bool Application::kill(BaseInstance* instance)
+bool Application::kill(BaseInstance* instance, bool confirmed)
 {
     if (!instance->isRunning()) {
         qWarning() << "Attempted to kill instance" << instance->id() << ", which isn't running.";
@@ -1590,7 +1590,7 @@ bool Application::kill(BaseInstance* instance)
     auto& controller = extras.controller;
     locker.unlock();
     if (controller) {
-        return controller->abort();
+        return confirmed ? controller->abortConfirmed() : controller->abort();
     }
     return true;
 }
@@ -1700,6 +1700,11 @@ MainWindow* Application::showMainWindow(bool minimized)
         m_openWindows++;
     }
     return m_mainWindow;
+}
+
+OrbitalBridge* Application::orbitalBridge() const
+{
+    return m_mainWindow ? m_mainWindow->orbitalBridge() : nullptr;
 }
 
 ViewLogWindow* Application::showLogWindow()

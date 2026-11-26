@@ -4,11 +4,19 @@
 #include "Application.h"
 #include "settings/SettingsObject.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "ui/orbital/OrbitalBridge.h"
 
 #include <QPushButton>
 
 InstanceNameChange askForChangingInstanceName(QWidget* parent, const QString& old_name, const QString& new_name)
 {
+    if (auto* shell = APPLICATION->orbitalBridge())
+        return shell->askConfirm(QObject::tr("Update instance name?"),
+                                 QObject::tr("The instance's name seems to include the old version. Would you like to update it?\n\nOld name: %1\nNew name: %2")
+                                     .arg(old_name, new_name),
+                                 QObject::tr("Update name"))
+                   ? InstanceNameChange::ShouldChange
+                   : InstanceNameChange::ShouldKeep;
     auto dialog =
         CustomMessageBox::selectable(parent, QObject::tr("Change instance name"),
                                      QObject::tr("The instance's name seems to include the old version. Would you like to update it?\n\n"
@@ -28,6 +36,15 @@ ShouldUpdate askIfShouldUpdate(QWidget* parent, QString original_version_name)
     if (APPLICATION->settings()->get("SkipModpackUpdatePrompt").toBool())
         return ShouldUpdate::SkipUpdating;
 
+    if (auto* shell = APPLICATION->orbitalBridge()) {
+        const auto key = shell->askChoice(
+            QObject::tr("Similar modpack found"),
+            QObject::tr("One or more of your instances are from this same modpack%1. Create a separate instance, or update the existing one?\n\n"
+                        "Make a backup of important instance data first, as worlds can be corrupted and some configuration may be lost.")
+                .arg(original_version_name),
+            { { "new", QObject::tr("Create new instance") }, { "update", QObject::tr("Update existing instance") } });
+        return key == "update" ? ShouldUpdate::Update : key == "new" ? ShouldUpdate::SkipUpdating : ShouldUpdate::Cancel;
+    }
     auto info = CustomMessageBox::selectable(
         parent, QObject::tr("Similar modpack was found!"),
         QObject::tr(

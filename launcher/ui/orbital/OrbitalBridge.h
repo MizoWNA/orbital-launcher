@@ -5,12 +5,14 @@
 
 #include <QObject>
 #include <QTimer>
+#include <QTimer>
 #include <QVariant>
 
 class MainWindow;
 class BaseInstance;
 class MinecraftInstance;
 class OrbitalTasks;
+class Task;
 class OrbitalCatalog;
 class OrbitalJava;
 class OrbitalPrefs;
@@ -126,8 +128,18 @@ class OrbitalBridge : public QObject {
     Q_INVOKABLE void setClassicUi(bool classic);
     Q_INVOKABLE QString formatDuration(qint64 seconds) const;
     Q_INVOKABLE QString formatRelative(qint64 msecsSinceEpoch) const;
+    Q_INVOKABLE void dialogAnswered(int id, bool ok, const QString& value);
+
+    /** Blocking in-shell dialogs for legacy synchronous code paths (nested event loop, no widget popup). */
+    bool askConfirm(const QString& title, const QString& body, const QString& okText, bool danger = false);
+    QString askPrompt(const QString& title, const QString& label, const QString& value, const QString& okText, bool* accepted);
+    /** Pick one of several options (key, label). Returns the key, or an empty string when cancelled. */
+    QString askChoice(const QString& title, const QString& body, const QList<QPair<QString, QString>>& options);
+    /** Waits for a (tracked, possibly already running) task while showing it in the task pill. Returns true on success. */
+    bool waitForTask(Task* task, const QString& title);
 
    signals:
+    void dialogRequested(int id, const QString& mode, const QString& title, const QString& body, const QString& okText, bool danger, const QString& value);
     void instancesChanged();
     void selectedIdChanged();
     void accountsChanged();
@@ -145,6 +157,10 @@ class OrbitalBridge : public QObject {
     BaseInstance* inst(const QString& id) const;
     MinecraftInstance* mcInst(const QString& id) const;
     bool selectInClassic(const QString& id);
+    struct DialogResult { bool done = false; bool ok = false; QString value; };
+    QHash<int, DialogResult> m_dialogs;
+    int m_nextDialog = 1;
+    bool runDialog(const QString& mode, const QString& title, const QString& body, const QString& okText, bool danger, QString* value);
     QVariantMap buildInstance(BaseInstance* instance) const;
     QString heroFor(BaseInstance* instance) const;
     void requestBanner(BaseInstance* instance) const;
@@ -158,6 +174,7 @@ class OrbitalBridge : public QObject {
     OrbitalJava* m_java;
     QVariantList m_instances;
     QString m_selectedId;
+    QTimer m_syncSelectionTimer;   // persists the focused instance once the row has been still for a while
     QTimer m_rebuildTimer;
     mutable QSet<QString> m_bannerRequested;
 };

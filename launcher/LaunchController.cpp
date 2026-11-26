@@ -52,6 +52,7 @@
 #include "ui/dialogs/ProgressDialog.h"
 
 #include <QInputDialog>
+#include <QRegularExpression>
 #include <QList>
 #include <QPushButton>
 #include <utility>
@@ -62,6 +63,7 @@
 #include "tasks/Task.h"
 #include "ui/dialogs/ChooseOfflineNameDialog.h"
 #include "ui/dialogs/ElyLoginDialog.h"
+#include "ui/orbital/OrbitalBridge.h"
 
 LaunchController::LaunchController() = default;
 
@@ -98,11 +100,18 @@ void LaunchController::decideAccount()
 
     if (accounts->isEmpty()) {
         // Tell the user they need to log in at least one account in order to play.
-        auto reply = CustomMessageBox::selectable(m_parentWidget, tr("No Accounts"),
-                                                  tr("In order to play Minecraft, you must have at least one account added. "
-                                                     "Would you like to open the account manager to add an account now?"),
-                                                  QMessageBox::Information, QMessageBox::Yes | QMessageBox::No)
-                         ->exec();
+        auto* shell = APPLICATION->orbitalBridge();
+        auto reply = shell ? (shell->askConfirm(tr("No accounts"),
+                                                tr("In order to play Minecraft, you must have at least one account added. "
+                                                   "Would you like to open the account manager to add an account now?"),
+                                                tr("Add account"))
+                                  ? QMessageBox::Yes
+                                  : QMessageBox::No)
+                           : CustomMessageBox::selectable(m_parentWidget, tr("No Accounts"),
+                                                          tr("In order to play Minecraft, you must have at least one account added. "
+                                                             "Would you like to open the account manager to add an account now?"),
+                                                          QMessageBox::Information, QMessageBox::Yes | QMessageBox::No)
+                                 ->exec();
 
         if (reply == QMessageBox::Yes) {
             // Open the account manager.
@@ -113,7 +122,16 @@ void LaunchController::decideAccount()
         }
     }
 
-    if (!m_accountToUse && !accounts->isEmpty()) {
+    if (!m_accountToUse && !accounts->isEmpty() && APPLICATION->orbitalBridge()) {
+        QList<QPair<QString, QString>> options;
+        for (int i = 0; i < accounts->count(); i++)
+            options.append({ QString::number(i), accounts->at(i)->profileName() });
+        const auto key = APPLICATION->orbitalBridge()->askChoice(tr("Which account would you like to use?"),
+                                                                 tr("No default account is set. Pick one to play with; you can set a default in Settings > Accounts."),
+                                                                 options);
+        if (!key.isEmpty())
+            m_accountToUse = accounts->at(key.toInt());
+    } else if (!m_accountToUse && !accounts->isEmpty()) {
         // If no default account is set, ask the user which one to use.
         ProfileSelectDialog selectDialog(tr("Which account would you like to use?"), ProfileSelectDialog::GlobalDefaultCheckbox,
                                          m_parentWidget);
@@ -173,14 +191,17 @@ LaunchDecision LaunchController::decideLaunchMode()
 
     if (state == AccountState::Working) {
         // refresh is in progress, we need to wait for it to finish to proceed.
-        ProgressDialog progDialog(m_parentWidget);
-        progDialog.setSkipButton(true, tr("Abort"));
-
         // TODO: this relies on tasks' synchronous signal dispatching nature
         // TODO: meaning currentTask can't complete and become null while this code is running
         // TODO: this code will produce a race condition when tasks become fully async
         auto task = accountToCheck->currentTask();
-        progDialog.execWithTask(task.get());
+        if (auto* shell = APPLICATION->orbitalBridge()) {
+            shell->waitForTask(task.get(), tr("Signing in"));
+        } else {
+            ProgressDialog progDialog(m_parentWidget);
+            progDialog.setSkipButton(true, tr("Abort"));
+            progDialog.execWithTask(task.get());
+        }
 
         if (task->getState() == State::AbortedByUser) {
             return LaunchDecision::Abort;
@@ -218,6 +239,13 @@ LaunchDecision LaunchController::decideLaunchMode()
 
 bool LaunchController::askPlayDemo() const
 {
+    if (auto* shell = APPLICATION->orbitalBridge()) {
+        QString text = m_accountToUse
+                           ? tr("This account does not own Minecraft.\nIf you do not own the game, you must use an Ely.by or Offline account")
+                           : tr("No account was selected for launch.");
+        text += tr("\n\nDo you want to play the demo?");
+        return shell->askConfirm(tr("Play demo?"), text, tr("Play Demo"));
+    }
     QMessageBox box(m_parentWidget);
     box.setWindowTitle(tr("Play demo?"));
     QString text = m_accountToUse
@@ -267,14 +295,27 @@ QString LaunchController::askOfflineName(const QString& playerName, bool* ok)
     const QString lastOfflinePlayerName = APPLICATION->settings()->get("LastOfflinePlayerName").toString();
     QString usedname = lastOfflinePlayerName.isEmpty() ? playerName : lastOfflinePlayerName;
 
-    ChooseOfflineNameDialog dialog(message, m_parentWidget);
-    dialog.setWindowTitle(title);
-    dialog.setUsername(usedname);
-    if (dialog.exec() != QDialog::Accepted) {
-        return {};
+    if (auto* shell = APPLICATION->orbitalBridge()) {
+        static const QRegularExpression valid("^[A-Za-z0-9_]{3,16}$");
+        QString label = message.trimmed();
+        for (;;) {
+            bool accepted = false;
+            usedname = shell->askPrompt(title, label, usedname, tr("Play"), &accepted);
+            if (!accepted)
+                return {};
+            if (valid.match(usedname).hasMatch())
+                break;
+            label = tr("That name isn't valid. Use 3-16 letters, numbers or underscores.");
+        }
+    } else {
+        ChooseOfflineNameDialog dialog(message, m_parentWidget);
+        dialog.setWindowTitle(title);
+        dialog.setUsername(usedname);
+        if (dialog.exec() != QDialog::Accepted) {
+            return {};
+        }
+        usedname = dialog.getUsername();
     }
-
-    usedname = dialog.getUsername();
     APPLICATION->settings()->set("LastOfflinePlayerName", usedname);
 
     if (ok != nullptr) {
@@ -344,9 +385,15 @@ void LaunchController::login()
 
 bool LaunchController::reauthenticateAccount(const MinecraftAccountPtr& account, const QString& reason)
 {
-    auto button = QMessageBox::warning(
-        m_parentWidget, tr("Account refresh failed"), tr("%1. Do you want to reauthenticate this account?").arg(reason),
-        QMessageBox::StandardButton::Yes | QMessageBox::StandardButton::No, QMessageBox::StandardButton::Yes);
+    auto* shell = APPLICATION->orbitalBridge();
+    auto button = shell ? (shell->askConfirm(tr("Account refresh failed"), tr("%1. Do you want to reauthenticate this account?").arg(reason),
+                                             tr("Reauthenticate"))
+                               ? QMessageBox::StandardButton::Yes
+                               : QMessageBox::StandardButton::No)
+                        : QMessageBox::warning(m_parentWidget, tr("Account refresh failed"),
+                                               tr("%1. Do you want to reauthenticate this account?").arg(reason),
+                                               QMessageBox::StandardButton::Yes | QMessageBox::StandardButton::No,
+                                               QMessageBox::StandardButton::Yes);
     if (button == QMessageBox::StandardButton::Yes) {
         auto* accounts = APPLICATION->accounts();
         const bool isDefault = accounts->defaultAccount() == account;
@@ -385,7 +432,10 @@ void LaunchController::launchInstance()
     Q_ASSERT(m_session.get() != nullptr);
 
     if (!m_instance->reloadSettings()) {
-        QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Couldn't load the instance profile."));
+        if (auto* shell = APPLICATION->orbitalBridge())
+            emit shell->toast(tr("Couldn't load the instance profile."), true);
+        else
+            QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Couldn't load the instance profile."));
         emitFailed(tr("Couldn't load the instance profile."));
         return;
     }
@@ -451,12 +501,24 @@ void LaunchController::readyForLaunch()
     if (!m_profiler->check(&error)) {
         m_launcher->abort();
         emitFailed("Profiler startup failed!");
-        QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Profiler check for %1 failed: %2").arg(m_profiler->name(), error));
+        if (auto* shell = APPLICATION->orbitalBridge())
+            emit shell->toast(tr("Profiler check for %1 failed: %2").arg(m_profiler->name(), error), true);
+        else
+            QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Profiler check for %1 failed: %2").arg(m_profiler->name(), error));
         return;
     }
     BaseProfiler* profilerInstance = m_profiler->createProfiler(m_launcher->instance(), this);
 
     connect(profilerInstance, &BaseProfiler::readyToLaunch, [this](const QString& message) {
+        if (auto* shell = APPLICATION->orbitalBridge()) {
+            shell->askConfirm(tr("Waiting"),
+                              tr("The game launch is delayed until you press the button. This is the right time to setup the profiler, as "
+                                 "the profiler server is running now.\n\n%1")
+                                  .arg(message),
+                              tr("Launch"));
+            m_launcher->proceed();
+            return;
+        }
         QMessageBox msg(m_parentWidget);
         msg.setText(tr("The game launch is delayed until you press the "
                        "button. This is the right time to setup the profiler, as the "
@@ -469,6 +531,12 @@ void LaunchController::readyForLaunch()
         m_launcher->proceed();
     });
     connect(profilerInstance, &BaseProfiler::abortLaunch, [this](const QString& message) {
+        if (auto* shell = APPLICATION->orbitalBridge()) {
+            emit shell->toast(tr("Couldn't start the profiler: %1").arg(message), true);
+            m_launcher->abort();
+            emitFailed("Profiler startup failed!");
+            return;
+        }
         QMessageBox msg;
         msg.setText(tr("Couldn't start the profiler: %1").arg(message));
         msg.setWindowTitle(tr("Error"));
@@ -489,6 +557,8 @@ void LaunchController::onSucceeded()
 
 void LaunchController::onFailed(QString reason)
 {
+    if (auto* shell = APPLICATION->orbitalBridge())
+        emit shell->toast(tr("%1 stopped with an error: %2 (see Logs)").arg(m_instance->name(), reason), true);
     if (m_instance->settings()->get("ShowConsoleOnError").toBool()) {
         APPLICATION->showInstanceWindow(m_instance, "console");
     }
@@ -497,6 +567,11 @@ void LaunchController::onFailed(QString reason)
 
 void LaunchController::onProgressRequested(Task* task) const
 {
+    if (auto* shell = APPLICATION->orbitalBridge()) {
+        m_launcher->proceed();
+        shell->waitForTask(task, task->getStatus().isEmpty() ? tr("Preparing to launch") : task->getStatus());
+        return;
+    }
     ProgressDialog progDialog(m_parentWidget);
     progDialog.setSkipButton(true, tr("Abort"));
     m_launcher->proceed();
@@ -520,4 +595,11 @@ bool LaunchController::abort()
         return m_launcher->abort();
     }
     return false;
+}
+
+bool LaunchController::abortConfirmed()
+{
+    if (!m_launcher)
+        return true;
+    return m_launcher->canAbort() && m_launcher->abort();
 }

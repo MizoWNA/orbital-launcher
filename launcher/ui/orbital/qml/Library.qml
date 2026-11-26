@@ -91,7 +91,7 @@ FocusScope {
     }
     function activate() {
         if (!cur) return
-        if (cur.type === "inst") { if (curInst.running) bridge.kill(curInst.id); else bridge.launch(curInst.id, "normal") }
+        if (cur.type === "inst") { if (curInst.running) app.confirmKill(curInst.id); else bridge.launch(curInst.id, "normal") }
         else if (cur.type === "group") enterGroup(cur.gid)
         else app.discover("", "")
     }
@@ -172,12 +172,24 @@ FocusScope {
                     clip: false
                     leftMargin: 12
                     rightMargin: theme.side
-                    highlightRangeMode: ListView.StrictlyEnforceRange
-                    preferredHighlightBegin: 12
-                    preferredHighlightEnd: 12 + theme.tileFocus
-                    highlightMoveDuration: theme.motion ? 420 : 0
-                    highlightMoveVelocity: -1
+                    // The focused tile is kept at the left edge by our own per-frame easing instead of
+                    // ListView's fixed-duration highlight move: tiles resize while it runs, and every key press
+                    // used to restart that move with a new target, so the speed kept changing.
+                    highlightRangeMode: ListView.NoHighlightRange
                     boundsBehavior: Flickable.StopAtBounds
+                    readonly property real wantX: {
+                        const it = itemAtIndex(lib.idx)
+                        if (!it) return contentX
+                        return Math.max(originX, Math.min(it.x - 12, contentWidth + rightMargin - width))
+                    }
+                    FrameAnimation {
+                        running: !row.dragging && !row.flicking && Math.abs(row.wantX - row.contentX) > 0.25
+                        onTriggered: {
+                            if (!theme.motion) { row.contentX = row.wantX; return }
+                            const k = 1 - Math.exp(-frameTime / 0.075)
+                            row.contentX += (row.wantX - row.contentX) * k
+                        }
+                    }
                     keyNavigationEnabled: false
                     onCurrentIndexChanged: if (currentIndex !== lib.idx && currentIndex >= 0) lib.idx = currentIndex
                     delegate: Tile {

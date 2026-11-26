@@ -71,6 +71,8 @@ class LaunchController : public Task {
     QString id() const { return m_instance->id(); }
 
     bool abort() override;
+    /** abort() without the "Kill Minecraft?" box, for UIs that already asked. */
+    bool abortConfirmed();
 
    private:
     void login();

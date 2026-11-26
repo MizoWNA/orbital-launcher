@@ -27,6 +27,7 @@
 #include "tasks/SequentialTask.h"
 #include "tasks/Task.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "ui/orbital/OrbitalBridge.h"
 
 ResourceFolderModel::ResourceFolderModel(const QDir& dir, BaseInstance* instance, bool isIndexed, bool createDir, QObject* parent)
     : QAbstractListModel(parent), m_dir(dir), m_instance(instance), m_watcher(this), m_isIndexed(isIndexed)
@@ -275,7 +276,12 @@ void ResourceFolderModel::deleteMetadata(const QModelIndexList& indexes)
 
 bool ResourceFolderModel::setResourceEnabled(const QModelIndexList& indexes, EnableAction action)
 {
-    if (m_instance != nullptr && m_instance->isRunning()) {
+    if (m_instance != nullptr && m_instance->isRunning() && APPLICATION->orbitalBridge()) {
+        if (!APPLICATION->orbitalBridge()->askConfirm(tr("Toggle while running?"),
+                                                      tr("If you enable/disable this resource while the game is running it may crash your game."),
+                                                      tr("Toggle anyway"), true))
+            return false;
+    } else if (m_instance != nullptr && m_instance->isRunning()) {
         auto response =
             CustomMessageBox::selectable(nullptr, tr("Confirm toggle"),
                                          tr("If you enable/disable this resource while the game is running it may crash your game.\n"

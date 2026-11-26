@@ -56,6 +56,7 @@ class LaunchController;
 class LocalPeer;
 class InstanceWindow;
 class MainWindow;
+class OrbitalBridge;
 class ViewLogWindow;
 class SetupWizard;
 class GenericPageProvider;
@@ -191,6 +192,8 @@ class Application : public QApplication {
 
     InstanceWindow* showInstanceWindow(BaseInstance* instance, QString page = QString());
     MainWindow* showMainWindow(bool minimized = false);
+    /** The Orbital shell's bridge while Orbital is the active UI (use it for in-shell dialogs/toasts), else nullptr. */
+    OrbitalBridge* orbitalBridge() const;
     ViewLogWindow* showLogWindow();
 
     void updateIsRunning(bool running);
@@ -223,7 +226,7 @@ class Application : public QApplication {
                 std::shared_ptr<MinecraftTarget> targetToJoin = nullptr,
                 shared_qobject_ptr<MinecraftAccount> accountToUse = nullptr,
                 const QString& offlineName = QString());
-    bool kill(BaseInstance* instance);
+    bool kill(BaseInstance* instance, bool confirmed = false);
     void closeCurrentWindow();
 
    private slots:

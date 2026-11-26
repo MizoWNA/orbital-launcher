@@ -58,6 +58,8 @@
 #include "minecraft/mod/tasks/LocalModParseTask.h"
 #include "modplatform/ModIndex.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "Application.h"
+#include "ui/orbital/OrbitalBridge.h"
 
 ModFolderModel::ModFolderModel(const QDir& dir, BaseInstance* instance, bool isIndexed, bool createDir, QObject* parent)
     : ResourceFolderModel(QDir(dir), instance, isIndexed, createDir, parent)
@@ -464,6 +466,18 @@ bool ModFolderModel::setResourceEnabled(const QModelIndexList& indexes, EnableAc
             yesButton = tr("Disable Required");
         }
 
+        if (auto* shell = APPLICATION->orbitalBridge()) {
+            const auto key = shell->askChoice(title, message, { { "yes", yesButton }, { "no", noButton } });
+            if (key.isEmpty())
+                return false;
+            if (key == "yes") {
+                toEnable |= requiredToEnable;
+                toDisable |= requiredToDisable;
+            }
+            auto disableStatus = ResourceFolderModel::setResourceEnabled(toList(toDisable), EnableAction::DISABLE);
+            auto enableStatus = ResourceFolderModel::setResourceEnabled(toList(toEnable), EnableAction::ENABLE);
+            return disableStatus && enableStatus;
+        }
         auto* box = CustomMessageBox::selectable(nullptr, title, message, QMessageBox::Warning,
                                                  QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel, QMessageBox::No);
         box->button(QMessageBox::No)->setText(noButton);

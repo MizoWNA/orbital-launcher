@@ -15,22 +15,25 @@ Item {
     property var choices: []
     property string chosen: ""
     property var cb: null
+    property var rejectCb: null
     visible: opacity > 0
     opacity: open ? 1 : 0
     Behavior on opacity { NumberAnimation { duration: theme.durFast } }
 
-    function confirm(t, b, o, d, f) { mode = "confirm"; title = t; body = b || ""; okText = o || "OK"; danger = !!d; cb = f; open = true; (danger ? cancelBtn : okBtn).forceActiveFocus() }  // destructive: start on Cancel
-    function prompt(t, l, v, o, f) { mode = "prompt"; title = t; body = l || ""; okText = o || "OK"; danger = false; cb = f; field.text = v || ""; open = true; field.input.selectAll(); field.input.forceActiveFocus() }
-    function choose(t, opts, cur, f) { mode = "choose"; title = t; body = ""; choices = opts; chosen = cur; okText = "Move"; danger = false; cb = f; open = true
+    function confirm(t, b, o, d, f, g) { preempt(); rejectCb = g || null; mode = "confirm"; title = t; body = b || ""; okText = o || "OK"; danger = !!d; cb = f; open = true; (danger ? cancelBtn : okBtn).forceActiveFocus() }  // destructive: start on Cancel
+    function prompt(t, l, v, o, f, g) { preempt(); rejectCb = g || null; mode = "prompt"; title = t; body = l || ""; okText = o || "OK"; danger = false; cb = f; field.text = v || ""; open = true; field.input.selectAll(); field.input.forceActiveFocus() }
+    function choose(t, opts, cur, f, g, b) { preempt(); rejectCb = g || null; mode = "choose"; title = t; body = b || ""; choices = opts; chosen = cur; okText = "Move"; danger = false; cb = f; open = true
         for (let i = 0; i < opts.length; i++) if (opts[i][0] === cur) clist.currentIndex = i
         clist.forceActiveFocus() }
+    function preempt() { if (open && rejectCb) { const g = rejectCb; rejectCb = null; g() } }
     function accept() {
+        rejectCb = null
         const f = cb, v = mode === "prompt" ? field.text.trim() : mode === "choose" ? choices[clist.currentIndex][0] : true
         open = false; cb = null
         app.goTab(app.tabIndex)
         if (f) f(v)
     }
-    function reject() { open = false; cb = null; app.goTab(app.tabIndex) }
+    function reject() { const g = rejectCb; rejectCb = null; open = false; cb = null; app.goTab(app.tabIndex); if (g) g() }
 
     Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.45); MouseArea { anchors.fill: parent; onClicked: dl.reject() } }
     Rectangle {

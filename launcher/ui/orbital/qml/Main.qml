@@ -66,8 +66,9 @@ FocusScope {
     function showToast(text, error) { toasts.push(text, !!error) }
     function openOptions(target) { sheet.show(target) }
     function openAccounts(anchorItem, launchFor) { accountsPop.show(anchorItem, launchFor || "") }
-    function confirm(title, body, okText, danger, cb) { dialogs.confirm(title, body, okText, danger, cb) }
-    function prompt(title, label, value, okText, cb) { dialogs.prompt(title, label, value, okText, cb) }
+    function confirmKill(id) { dialogs.confirm("Kill Minecraft?", "This can corrupt the instance. Only use it if the game is frozen.", "Kill", true, function () { bridge.kill(id) }) }
+    function confirm(title, body, okText, danger, cb, onCancel) { dialogs.confirm(title, body, okText, danger, cb, onCancel) }
+    function prompt(title, label, value, okText, cb, onCancel) { dialogs.prompt(title, label, value, okText, cb, onCancel) }
     function instById(id) { const l = bridge.instances; for (let i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null }
     function loaderColor(l) { return ({ Vanilla: "#6cc04a", Fabric: "#dbb68a", Forge: "#e0703a", NeoForge: "#f28c38", Quilt: "#a98cff", LiteLoader: "#7fa7d9" })[l] || "#9aa3b5" }
     function discover(kind, query) { goTab(0); Qt.callLater(function () { const d = views.children[0].item; if (d) d.open(kind || "", query || "") }) }
@@ -75,6 +76,12 @@ FocusScope {
     Connections {
         target: bridge
         function onToast(text, error) { app.showToast(text, error) }
+        // C++ code paths that used to open widget message boxes / input dialogs ask through here
+        function onDialogRequested(id, mode, title, body, okText, danger, value) {
+            if (mode === "choose") dialogs.choose(title, JSON.parse(value), "", (k) => bridge.dialogAnswered(id, true, k), () => bridge.dialogAnswered(id, false, ""), body)
+            else if (mode === "prompt") app.prompt(title, body, value, okText, (v) => bridge.dialogAnswered(id, true, v), () => bridge.dialogAnswered(id, false, ""))
+            else app.confirm(title, body, okText, danger, () => bridge.dialogAnswered(id, true, ""), () => bridge.dialogAnswered(id, false, ""))
+        }
     }
     Connections {
         target: catalog

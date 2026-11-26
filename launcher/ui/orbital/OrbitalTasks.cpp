@@ -15,7 +15,12 @@ int OrbitalTasks::run(Task::Ptr task, const QString& title, std::function<void(b
     return track(task.get(), task, title, std::move(onDone));
 }
 
-int OrbitalTasks::track(Task* task, Task::Ptr owner, const QString& title, std::function<void(bool, const QString&)> onDone)
+int OrbitalTasks::watch(Task* task, const QString& title)
+{
+    return track(task, Task::Ptr(), title, {}, false);
+}
+
+int OrbitalTasks::track(Task* task, Task::Ptr owner, const QString& title, std::function<void(bool, const QString&)> onDone, bool takeOwnership)
 {
     if (!task)
         return -1;
@@ -50,7 +55,7 @@ int OrbitalTasks::track(Task* task, Task::Ptr owner, const QString& title, std::
     });
     connect(task, &Task::abortStatusChanged, this, changed);
 
-    const bool owned = !owner;
+    const bool owned = !owner && takeOwnership;
     auto done = std::make_shared<std::function<void(bool, const QString&)>>(std::move(onDone));
     connect(task, &Task::succeeded, this, [this, id, done, task, owned] {
         finish(id, "succeeded", {});

@@ -8,6 +8,7 @@
 #include <QFileInfo>
 #include <QFontDatabase>
 #include <QMessageBox>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QUrl>
 
@@ -32,6 +33,7 @@
 #include "ui/dialogs/ElyLoginDialog.h"
 #include "ui/dialogs/MSALoginDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
+#include "ui/orbital/OrbitalBridge.h"
 #include "ui/dialogs/skins/SkinManageDialog.h"
 #include "ui/java/InstallJavaDialog.h"
 #include "ui/themes/CatPack.h"
@@ -222,6 +224,17 @@ bool OrbitalSettings::pickFolder(const QString& key, const QString& title)
         return false;
 
     if (key == "InstanceDir") {
+        if (auto* shell = APPLICATION->orbitalBridge()) {
+            QString body;
+            if (FS::checkProblemticPathJava(QDir(dir)))
+                body = tr("This instance folder's path contains at least one '!'. Java is known to cause problems with that, so your instances (probably) won't start.");
+            else if (DesktopServices::isFlatpak() && dir.startsWith("/run/user"))
+                body = tr("This instance folder was only granted temporarily via Flatpak. After a restart the launcher might break because it will no longer have access to it.");
+            if (!body.isEmpty() && !shell->askConfirm(tr("Use this folder?"), body, tr("Use anyway"), true))
+                return false;
+            set(key, dir);
+            return true;
+        }
         QMessageBox warning(m_window);
         warning.setStandardButtons(QMessageBox::Ok | QMessageBox::Cancel);
         if (FS::checkProblemticPathJava(QDir(dir))) {
@@ -593,10 +606,26 @@ void OrbitalSettings::addOffline()
         emit message(tr("Add a Microsoft account that owns Minecraft before adding an offline account."), true);
         return;
     }
-    ChooseOfflineNameDialog dialog(tr("Please enter your desired username to add your offline account."), m_window);
-    if (dialog.exec() != QDialog::Accepted)
-        return;
-    if (auto account = MinecraftAccount::createOffline(dialog.getUsername())) {
+    QString username;
+    if (auto* shell = APPLICATION->orbitalBridge()) {
+        static const QRegularExpression valid("^[A-Za-z0-9_]{3,16}$");
+        QString label = tr("Choose your offline player name (3-16 letters, numbers or underscores).");
+        for (;;) {
+            bool ok = false;
+            username = shell->askPrompt(tr("Add offline account"), label, username, tr("Add"), &ok);
+            if (!ok)
+                return;
+            if (valid.match(username).hasMatch())
+                break;
+            label = tr("That name isn't valid. Use 3-16 letters, numbers or underscores.");
+        }
+    } else {
+        ChooseOfflineNameDialog dialog(tr("Please enter your desired username to add your offline account."), m_window);
+        if (dialog.exec() != QDialog::Accepted)
+            return;
+        username = dialog.getUsername();
+    }
+    if (auto account = MinecraftAccount::createOffline(username)) {
         account->login()->start();
         adopt(account);
     }
@@ -691,6 +720,10 @@ void OrbitalSettings::fetchFlameKey()
 {
     FetchFlameAPIKey task{};
     connect(&task, &Task::succeeded, this, [this, &task] { set("FlameKeyOverride", task.result()); });
+    if (auto* shell = APPLICATION->orbitalBridge()) {
+        shell->waitForTask(&task, tr("Fetching CurseForge key"));   // pill + failure toast
+        return;
+    }
     connect(&task, &Task::failed, this, [this](const QString& reason) { emit message(tr("Could not fetch the CurseForge key: %1").arg(reason), true); });
     ProgressDialog dialog{ m_window };
     dialog.setSkipButton(true, tr("Abort"));

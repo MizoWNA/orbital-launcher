@@ -446,6 +446,11 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         setOrbitalMode(true);
 }
 
+OrbitalBridge* MainWindow::orbitalBridge() const
+{
+    return m_orbitalActive && m_orbital ? m_orbital->bridge() : nullptr;
+}
+
 bool MainWindow::orbitalShowInstance(const QString& id, const QString& page)
 {
     if (!m_orbitalActive || !m_orbital)
@@ -951,6 +956,16 @@ void MainWindow::setCatBackground(bool enabled)
 
 void MainWindow::runModalTask(Task* task)
 {
+    if (auto* bridge = orbitalBridge()) {
+        // Orbital: progress goes to the task pill, failures to a toast (OrbitalTasks reports them)
+        connect(task, &Task::succeeded, this, [bridge, task]() {
+            const QStringList warnings = task->warnings();
+            if (warnings.count())
+                emit bridge->toast(warnings.join('\n'), true);
+        });
+        bridge->waitForTask(task, task->getStatus().isEmpty() ? tr("Working…") : task->getStatus());
+        return;
+    }
     connect(task, &Task::failed,
             [this](QString reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show(); });
     connect(task, &Task::succeeded, [this, task]() {
@@ -978,6 +993,21 @@ void MainWindow::on_actionCopyInstance_triggered()
 {
     if (!m_selectedInstance)
         return;
+
+    if (auto* bridge = orbitalBridge()) {
+        // Orbital: ask for the name in-shell and copy everything (the full option form stays in the classic UI)
+        bool ok = false;
+        const auto name = bridge->askPrompt(tr("Copy instance"), tr("Name for the copy"), tr("%1 (copy)").arg(m_selectedInstance->name()), tr("Copy"), &ok).trimmed();
+        if (!ok || name.isEmpty() || !m_selectedInstance)
+            return;
+        auto copyTask = new InstanceCopyTask(m_selectedInstance, InstanceCopyPrefs{});
+        copyTask->setName(name);
+        copyTask->setGroup(APPLICATION->instances()->getInstanceGroup(m_selectedInstance->id()));
+        copyTask->setIcon(m_selectedInstance->iconKey());
+        unique_qobject_ptr<Task> task(APPLICATION->instances()->wrapInstanceTask(copyTask));
+        runModalTask(task.get());
+        return;
+    }
 
     CopyInstanceDialog copyInstDlg(m_selectedInstance, this);
     if (!copyInstDlg.exec())
@@ -1384,10 +1414,14 @@ void MainWindow::renameGroup(QString group)
 
 void MainWindow::undoTrashInstance()
 {
-    if (!APPLICATION->instances()->undoTrashInstance())
-        QMessageBox::warning(
+    if (!APPLICATION->instances()->undoTrashInstance()) {
+        if (auto* bridge = orbitalBridge())
+            emit bridge->toast(tr("Some instances and shortcuts could not be restored. Check your trash to restore them manually."), true);
+        else
+            QMessageBox::warning(
             this, tr("Failed to undo trashing instance"),
             tr("Some instances and shortcuts could not be restored.\nPlease check your trashbin to manually restore them."));
+    }
     ui->actionUndoTrashInstance->setEnabled(APPLICATION->instances()->trashedSomething());
 }
 
@@ -1516,6 +1550,9 @@ void MainWindow::on_actionClearMetadata_triggered()
 {
     // This if contains side effects!
     if (!APPLICATION->metacache()->evictAll()) {
+        if (auto* bridge = orbitalBridge())
+            emit bridge->toast(tr("Could not clear the metadata cache. Close the launcher and delete the \"meta\" folder in the launcher root."), true);
+        else
         CustomMessageBox::selectable(this, tr("Error"),
                                      tr("Metadata cache clear Failed!\nTo clear the metadata cache manually, press Folders -> View "
                                         "Launcher Root Folder, and after closing the launcher delete the folder named \"meta\"\n"),
@@ -1611,6 +1648,20 @@ void MainWindow::on_actionDeleteInstance_triggered()
     if (response != QMessageBox::Yes)
         return;
 
+    deleteSelectedInstanceConfirmed();
+}
+
+void MainWindow::deleteSelectedInstanceConfirmed()
+{
+    if (!m_selectedInstance)
+        return;
+    if (m_selectedInstance->isRunning()) {
+        if (auto* bridge = orbitalBridge())
+            emit bridge->toast(tr("Stop the instance before deleting it."), true);
+        return;
+    }
+    auto id = m_selectedInstance->id();
+
     if (!checkLinkedInstances(id, this, tr("Deleting")))
         return;
 
@@ -1649,6 +1700,10 @@ void MainWindow::on_actionExportInstanceFlamePack_triggered()
         if (instance) {
             if (auto cmp = instance->getPackProfile()->getComponent("net.minecraft");
                 cmp && cmp->getVersionFile() && cmp->getVersionFile()->type == "snapshot") {
+                if (auto* bridge = orbitalBridge()) {
+                    emit bridge->toast(tr("Snapshots are currently not supported by CurseForge modpacks."), true);
+                    return;
+                }
                 QMessageBox msgBox(this);
                 msgBox.setText("Snapshots are currently not supported by CurseForge modpacks.");
                 msgBox.exec();

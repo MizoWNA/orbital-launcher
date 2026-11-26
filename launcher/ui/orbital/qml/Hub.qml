@@ -95,7 +95,7 @@ FocusScope {
                 Row {
                     spacing: 10
                     Btn { small: true; kind: hub.inst && hub.inst.running ? "sec" : "play"; icon: hub.inst && hub.inst.running ? "stop" : "play"; text: hub.inst && hub.inst.running ? "Stop" : "Play"
-                          onClicked: hub.inst.running ? bridge.kill(hub.instId) : bridge.launch(hub.instId, "normal") }
+                          onClicked: hub.inst.running ? app.confirmKill(hub.instId) : bridge.launch(hub.instId, "normal") }
                     Btn { small: true; icon: "folder"; text: "Folder"; onClicked: bridge.openFolder(hub.instId, "") }
                     Btn { small: true; kind: "round"; icon: "more"; onClicked: app.openOptions({ type: "inst", key: "i:" + hub.instId, inst: hub.inst }) }
                 }

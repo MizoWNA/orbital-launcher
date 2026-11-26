@@ -55,6 +55,7 @@ class QToolButton;
 class InstanceProxyModel;
 class LabeledToolButton;
 class OrbitalView;
+class OrbitalBridge;
 class QStackedWidget;
 class QLabel;
 class MinecraftLauncher;
@@ -88,6 +89,8 @@ class MainWindow : public QMainWindow {
     /** Swap between the Orbital QML shell and the classic widget UI. */
     void setOrbitalMode(bool on);
     bool orbitalMode() const { return m_orbitalActive; }
+    /** The Orbital bridge while the Orbital shell is active (for in-shell dialogs/toasts), otherwise nullptr. */
+    OrbitalBridge* orbitalBridge() const;
     /** Shows an instance's page (console, mods, ...) inside the Orbital shell. Returns false when the classic UI is active. */
     bool orbitalShowInstance(const QString& id, const QString& page);
     /** restoreState() that keeps the classic layout intact while Orbital hides the chrome. */
@@ -164,6 +167,8 @@ class MainWindow : public QMainWindow {
     void on_actionKillInstance_triggered();
 
     void on_actionDeleteInstance_triggered();
+    /** Orbital: delete the selected instance after the shell already asked the user. */
+    void deleteSelectedInstanceConfirmed();
 
     void deleteGroup(QString group);
     void renameGroup(QString group);

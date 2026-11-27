@@ -34,6 +34,9 @@
 #include "net/ApiDownload.h"
 #include "net/ChecksumValidator.h"
 
+#include <QtConcurrent>
+#include "minecraft/SharedModStore.h"
+
 namespace {
 Net::ModrinthDownloadMeta createModrinthMeta(BaseInstance* instance, QString reason)
 {
@@ -110,6 +113,23 @@ ResourceDownloadTask::ResourceDownloadTask(ModPlatform::IndexedPack::Ptr pack,
 void ResourceDownloadTask::downloadSucceeded()
 {
     m_filesNetJob.reset();
+
+    // Opt-in shared mod storage: hash and link the fresh file on a worker thread (the original stays untouched on any failure)
+    if (APPLICATION->settings()->get("SharedModStorage").toBool()) {
+        const QString file = m_pack_model->dir().absoluteFilePath(getFilename());
+        const QString store = FS::PathCombine(APPLICATION->dataRoot(), "shared-mods");
+        SharedModStore::Request req{ file, {}, {}, {} };
+        const auto digest = m_pack_version.hash.toLower();
+        if (m_pack_version.hash_type.compare("sha1", Qt::CaseInsensitive) == 0)
+            req.sha1 = digest;
+        else if (m_pack_version.hash_type.compare("sha512", Qt::CaseInsensitive) == 0)
+            req.sha512 = digest;
+        if (m_pack->provider == ModPlatform::ResourceProvider::FLAME)
+            req.keys << QString("cf:%1:%2").arg(m_pack_version.addonId.toString(), m_pack_version.fileId.toString());
+        else if (m_pack->provider == ModPlatform::ResourceProvider::MODRINTH)
+            req.keys << QString("mr:%1").arg(m_pack_version.fileId.toString());
+        (void)QtConcurrent::run([req, store] { SharedModStore::learn(store, { req }); });
+    }
     auto oldName = std::get<0>(to_delete);
     auto oldFilename = std::get<1>(to_delete);
 

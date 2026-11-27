@@ -306,6 +306,16 @@ void copyFolderAttributes(QString src, QString dst, QString relative)
  * @param offset subdirectory form src to copy to dest
  * @return if there was an error during the filecopy
  */
+// Overwriting a file in place would write through every other name (hard link) it has, e.g. a shared mod.
+// Dropping the name first makes the overwrite create a fresh file instead.
+static void detachHardLinks(const QString& path)
+{
+    std::error_code ec;
+    auto p = StringUtils::toStdString(path);
+    if (fs::is_regular_file(p, ec) && !ec && fs::hard_link_count(p, ec) > 1 && !ec)
+        fs::remove(p, ec);
+}
+
 bool copy::operator()(const QString& offset, bool dryRun)
 {
     using copy_opts = fs::copy_options;
@@ -342,6 +352,8 @@ bool copy::operator()(const QString& offset, bool dryRun)
 #ifdef Q_OS_WIN32
             copyFolderAttributes(src, dst, relative_dst_path);
 #endif
+            if (m_overwrite)
+                detachHardLinks(dst_path);
             fs::copy(StringUtils::toStdString(src_path), StringUtils::toStdString(dst_path), opt, err);
         }
         if (err) {
@@ -1135,6 +1147,16 @@ bool overrideFolder(QString overwritten_path, QString override_path)
 
     std::error_code err;
     fs::copy_options opt = copy_opts::recursive | copy_opts::overwrite_existing;
+
+    // never write through a shared (hard linked) file
+    if (QFileInfo(override_path).isDir()) {
+        QDirIterator it(override_path, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
+        QDir base(override_path);
+        while (it.hasNext())
+            detachHardLinks(QDir(overwritten_path).filePath(base.relativeFilePath(it.next())));
+    } else {
+        detachHardLinks(overwritten_path);
+    }
 
     // FIXME: hello traveller! Apparently std::copy does NOT overwrite existing files on GNU libstdc++ on Windows?
     fs::copy(StringUtils::toStdString(override_path), StringUtils::toStdString(overwritten_path), opt, err);

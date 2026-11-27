@@ -36,6 +36,10 @@
 
 #include "InstanceList.h"
 
+#include <QtConcurrent>
+#include "Application.h"
+#include "minecraft/SharedModStore.h"
+
 #include <QDebug>
 #include <QDirIterator>
 #include <QFile>
@@ -1070,6 +1074,19 @@ bool InstanceList::commitStagedInstance(const QString& path,
     }
 
     saveGroupList();
+
+    // Shared mod storage: hash every mod of the new/updated instance, add unseen ones to the store and link known ones
+    if (APPLICATION->settings()->get("SharedModStorage").toBool()) {
+        const QString root = FS::PathCombine(m_instDir, instID);
+        const QString store = FS::PathCombine(APPLICATION->dataRoot(), "shared-mods");
+        (void)QtConcurrent::run([root, store] {
+            QStringList dirs;
+            for (const auto& game : { QStringLiteral("minecraft"), QStringLiteral(".minecraft") })
+                for (const auto& sub : { QStringLiteral("mods"), QStringLiteral("resourcepacks"), QStringLiteral("shaderpacks") })
+                    dirs << FS::PathCombine(root, game, sub);
+            SharedModStore::adoptTree(store, dirs);
+        });
+    }
     return true;
 }
 

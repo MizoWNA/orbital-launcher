@@ -16,6 +16,7 @@ FocusScope {
         { name: "Accounts", icon: "user", file: "SettingsAccounts.qml" },
         { name: "APIs and keys", icon: "key", file: "SettingsApis.qml" },
         { name: "Proxy", icon: "swap", file: "SettingsProxy.qml" },
+        { name: "Storage", icon: "folder", file: "SettingsStorage.qml" },
         { name: "External tools", icon: "terminal", file: "SettingsTools.qml" },
         { name: "About", icon: "info", file: "SettingsAbout.qml" }
     ]
@@ -23,6 +24,7 @@ FocusScope {
     function openSection(name) { for (let i = 0; i < sections.length; i++) if (sections[i].name === name) { sec = i; nav.currentIndex = i } }
 
     Connections { target: orbitalSettings; function onMessage(text, error) { app.showToast(text, error) } }
+    Connections { target: orbitalStorage; function onMessage(text, error) { app.showToast(text, error) } }
 
     // ---- focus movement inside the page
     function inPage(item) { for (let p = item; p; p = p.parent) if (p === flick.contentItem) return true; return false }

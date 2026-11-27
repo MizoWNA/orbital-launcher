@@ -720,6 +720,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("UseSystemLocale", false);
 
         // Console
+        // Share identical mods between instances through hard links/reflinks (see SharedModStore). On by default: where links are impossible it keeps normal copies.
+        m_settings->registerSetting("SharedModStorage", true);
         m_settings->registerSetting("ShowConsole", false);
         m_settings->registerSetting("AutoCloseConsole", false);
         m_settings->registerSetting("ShowConsoleOnError", true);

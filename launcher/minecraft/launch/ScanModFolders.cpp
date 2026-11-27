@@ -84,6 +84,9 @@ void ScanModFolders::nilModsDone()
 
 void ScanModFolders::checkDone()
 {
+    // the folder models keep emitting updateFinished long after launch (e.g. when the mods page opens)
+    if (!isRunning())
+        return;
     if (m_modsDone && m_coreModsDone && m_nilModsDone) {
         emitSucceeded();
     }

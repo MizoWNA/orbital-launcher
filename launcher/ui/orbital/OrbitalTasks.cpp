@@ -81,7 +81,8 @@ int OrbitalTasks::track(Task* task, Task::Ptr owner, const QString& title, std::
 
     // start on the next loop iteration so callers can finish wiring their own signals first
     QTimer::singleShot(0, task, [task] {
-        if (!task->isRunning())
+        // only a task nobody has started yet; a running or already finished one (a launch step, say) must be left alone
+        if (task->getState() == Task::State::Inactive)
             task->start();
     });
     return id;

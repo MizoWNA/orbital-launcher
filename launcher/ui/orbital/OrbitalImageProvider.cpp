@@ -6,6 +6,7 @@
 #include "Application.h"
 #include "InstanceList.h"
 #include "OrbitalResourceModel.h"
+#include "OrbitalSkins.h"
 #include "icons/IconList.h"
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/MinecraftInstance.h"
@@ -48,6 +49,25 @@ QPixmap OrbitalImageProvider::requestPixmap(const QString& id, QSize* size, cons
                 result = acc->getFace(want.width(), want.height());
                 break;
             }
+        }
+    } else if (kind == "skin") {
+        // skin/<acc|file|cape|default>/<rev>/<key>: full 64x64 skin (or 64x32 cape) textures for the 3D preview and the skin manager
+        const auto what = rest.section('/', 0, 0);
+        const auto key = QUrl::fromPercentEncoding(rest.section('/', 2).toUtf8());
+        QImage img;
+        if (what == "acc") {
+            img = OrbitalSkins::accountSkin(key);
+        } else if (what == "file") {
+            img = OrbitalSkins::normalizedSkin(QImage(key));
+        } else if (what == "cape") {
+            img = OrbitalSkins::normalizedCape(QImage(key));
+        } else if (what == "default") {
+            img = OrbitalSkins::defaultSkin(key == "slim");
+        }
+        if (!img.isNull()) {
+            if (size)
+                *size = img.size();
+            return QPixmap::fromImage(img);   // never rescaled: the viewer addresses texels
         }
     } else if (kind == "mod") {
         // mod/<instanceId>/<kind>/<internalId>

@@ -13,7 +13,7 @@ ColumnLayout {
     property var fileLines: []
     spacing: 14
     readonly property var inst: app.instById(instId)
-    function takeFocus() { search.forceActiveFocus() }
+    function takeFocus() { if (!crash.takeFocus()) search.forceActiveFocus() }
 
     function reloadFiles() {
         files = instId ? hubApi.logFiles(instId) : []
@@ -69,6 +69,8 @@ ColumnLayout {
         app.confirm("Upload this log to " + svc + "?", "Anyone with the link can read it. Logs can include your username and file paths. The link is copied to your clipboard when it's done.", "Upload", false,
                     () => hubApi.uploadText(mode === "live" ? "Minecraft log" : fileRel, text))
     }
+
+    CrashDoctor { id: crash; instId: p.instId }
 
     Seg { options: [["live", "Minecraft log"], ["files", "Other logs", p.files.length]]; value: p.mode; onPicked: (v) => p.mode = v }
 

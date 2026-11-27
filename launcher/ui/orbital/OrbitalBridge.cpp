@@ -1037,7 +1037,9 @@ void OrbitalBridge::manageAccounts()
 
 void OrbitalBridge::manageSkins()
 {
-    m_window->on_actionManageSkins_triggered();
+    // the skin manager is an in-window sheet now (default account, or the first one)
+    const auto def = defaultAccount();
+    emit sheetRequested("skins", QString(), QString::number(def.contains("index") ? def["index"].toInt() : 0));
 }
 
 QVariantList OrbitalBridge::news() const

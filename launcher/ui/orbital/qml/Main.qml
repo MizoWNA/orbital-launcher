@@ -24,10 +24,13 @@ FocusScope {
     Connections {
         target: bridge
         function onSheetRequested(kind, id, arg) { app.openSheet(kind, id, arg) }
-        function onHubRequested(id, tab) {
-            app.dismissOverlays()
-            app.goTab(1)
-            if (app.lib) { app.lib.selectInstance(id); app.lib.openHub(tab) }
+        function onHubRequested(id, tab) { app.openHub(id, tab) }
+    }
+    Connections {
+        target: crashApi
+        function onCrashed(id) {
+            const i = app.instById(id)
+            app.showToast((i ? i.name : "The game") + " crashed", true, "View log", () => app.openHub(id, "logs"))
         }
     }
     Connections {
@@ -50,8 +53,10 @@ FocusScope {
     property var focusInst: null          // instance under focus in the Library row (drives the hero)
     property var updates: ({})            // instanceId -> modpack update info
     property string discoverTarget: ""   // instance Discover installs mods/packs into
-    readonly property bool overlayOpen: sheet.open || accountsPop.open || dialogs.open || lightbox.open || iconSheet.open || exportSheet.open || shortcutSheet.open || javaSheet.open || aboutSheet.open || newsSheet.open
+    readonly property bool overlayOpen: sheet.open || accountsPop.open || dialogs.open || lightbox.open || iconSheet.open || exportSheet.open || shortcutSheet.open || javaSheet.open || aboutSheet.open || newsSheet.open || sheetCount > 0
     readonly property var lib: libLoader.item
+    property int sheetCount: 0            // SheetFrames currently open (they register themselves)
+    property var sheetFrames: []
 
     function openSettings(section) {
         dismissOverlays(); goTab(4)
@@ -59,7 +64,7 @@ FocusScope {
         if (v && v.item) v.item.openSection(section)
         else if (v) { v.active = true; Qt.callLater(function () { if (v.item) v.item.openSection(section) }) }
     }
-    function dismissOverlays() { sheet.open = false; accountsPop.open = false; lightbox.open = false; iconSheet.open = false; exportSheet.open = false; shortcutSheet.open = false; javaSheet.open = false; aboutSheet.open = false; newsSheet.open = false }
+    function dismissOverlays() { sheet.open = false; accountsPop.open = false; lightbox.open = false; iconSheet.open = false; exportSheet.open = false; shortcutSheet.open = false; javaSheet.open = false; aboutSheet.open = false; newsSheet.open = false; for (const f of sheetFrames) if (f) f.open = false }
     // in-window sheets that replaced the classic dialogs
     function pickIcon(key, cb, back) { iconSheet.pick(key, cb, back) }
     function openSheet(kind, id, arg) {
@@ -70,6 +75,7 @@ FocusScope {
         else if (kind === "java") javaSheet.show()
         else if (kind === "about") aboutSheet.show()
         else if (kind === "news") newsSheet.show()
+        else if (kind === "skins") skinSheet.show(arg === "" || arg === undefined ? -1 : parseInt(arg))
         else if (kind === "create") {
             goTab(0); pendingCreate = arg || ""; createRetry.tries = 0; createRetry.restart()
         }
@@ -89,7 +95,12 @@ FocusScope {
         tabIndex = (i + tabNames.length) % tabNames.length
         Qt.callLater(function () { const v = views.children[tabIndex]; if (v && v.item && v.item.takeFocus) v.item.takeFocus(); else if (v) v.forceActiveFocus() })
     }
-    function showToast(text, error) { toasts.push(text, !!error) }
+    function showToast(text, error, actionLabel, actionFn) { toasts.push(text, !!error, actionLabel, actionFn) }
+    function openHub(id, tab) {
+        dismissOverlays()
+        goTab(1)
+        if (lib) { lib.selectInstance(id); lib.openHub(tab) }
+    }
     function openOptions(target) { sheet.show(target) }
     function openAccounts(anchorItem, launchFor) { accountsPop.show(anchorItem, launchFor || "") }
     function confirmKill(id) { dialogs.confirm("Kill Minecraft?", "This can corrupt the instance. Only use it if the game is frozen.", "Kill", true, function () { bridge.kill(id) }) }
@@ -258,6 +269,8 @@ FocusScope {
     JavaSheet { id: javaSheet }
     AboutSheet { id: aboutSheet }
     NewsSheet { id: newsSheet }
+    SkinSheet { id: skinSheet }
+    Connections { target: skinsApi; function onMessage(text, error) { app.showToast(text, error) } }
     Dialogs { id: dialogs }
 
     // ---- global keys (children handle theirs first)

@@ -36,3 +36,7 @@ Goal: nothing opens as a separate window except OS file pickers and browser sign
 - [x] Mod toggle / dependency choices, similar-modpack choice
 - [x] Instance pages and console open inside the hub; accounts open Orbital Settings
 - [x] Classic dialogs that remain are restyled with an Orbital stylesheet
+
+## Not yet migrated (audit D not completed)
+- Items B (profile setup, updater/migration boxes, 'No index file' confirmations, shortcut errors, copy-instance options, rename-folder remember choice, component JSON editor, legacy FTB import, mod conflict prompts) were not started; the QMessageBox/QInputDialog/ProgressDialog audit and the on-screen keyboard were not done.
+- Empty states and a reduced-motion audit (E) were not done beyond the focus restore.

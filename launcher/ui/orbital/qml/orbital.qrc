@@ -89,5 +89,9 @@
     <file>NewsSheet.qml</file>
     <file>SheetFrame.qml</file>
     <file>ShortcutSheet.qml</file>
+    <file>SkinSheet.qml</file>
+    <file>SkinViewer.qml</file>
+    <file>crash-rules.json</file>
+    <file>CrashDoctor.qml</file>
 </qresource>
 </RCC>

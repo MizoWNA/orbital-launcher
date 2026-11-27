@@ -664,6 +664,10 @@ void OrbitalSettings::manageSkins(int index)
     if (index < 0 || index >= list->count())
         return;
     auto account = list->at(index);
+    if (auto* shell = APPLICATION->orbitalBridge()) {
+        emit shell->sheetRequested("skins", QString(), QString::number(index));
+        return;
+    }
     if (account->accountType() == AccountType::MSA) {
         SkinManageDialog dialog(m_window, account);
         dialog.exec();

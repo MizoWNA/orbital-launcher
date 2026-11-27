@@ -875,6 +875,10 @@ SET(LAUNCHER_SOURCES
     ui/orbital/OrbitalPrefs.cpp
     ui/orbital/OrbitalResourceModel.h
     ui/orbital/OrbitalResourceModel.cpp
+    ui/orbital/OrbitalCrash.h
+    ui/orbital/OrbitalCrash.cpp
+    ui/orbital/OrbitalSkins.h
+    ui/orbital/OrbitalSkins.cpp
     ui/orbital/OrbitalSettings.h
     ui/orbital/OrbitalSettings.cpp
     ui/orbital/OrbitalStorage.h

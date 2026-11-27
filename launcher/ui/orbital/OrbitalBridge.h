@@ -156,6 +156,8 @@ class OrbitalBridge : public QObject {
     void toast(const QString& text, bool error);
     void classicUiRequested(bool classic);
     void hubRequested(const QString& id, const QString& tab);
+    /** The game exited abnormally (exitCode is -1 when unknown). */
+    void crashed(const QString& id, int exitCode);
     // in-shell sheets that replace classic dialogs: kind = icon | export | shortcut | about | news | java | create
     void sheetRequested(const QString& kind, const QString& id, const QString& arg);   // open an instance's hub inside the shell
 

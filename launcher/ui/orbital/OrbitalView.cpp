@@ -26,6 +26,8 @@
 #include "OrbitalMedia.h"
 #include "OrbitalPrefs.h"
 #include "OrbitalSettings.h"
+#include "OrbitalCrash.h"
+#include "OrbitalSkins.h"
 #include "OrbitalStorage.h"
 #include "OrbitalTasks.h"
 
@@ -64,6 +66,8 @@ OrbitalView::OrbitalView(MainWindow* window, QWidget* parent) : QQuickWidget(par
     ctx->setContextProperty("media", new OrbitalMedia(m_bridge, this));
     ctx->setContextProperty("orbitalSettings", new OrbitalSettings(this, this));
     ctx->setContextProperty("orbitalStorage", new OrbitalStorage(m_bridge->tasks(), this));
+    ctx->setContextProperty("crashApi", new OrbitalCrash(m_bridge, this));
+    ctx->setContextProperty("skinsApi", new OrbitalSkins(m_bridge->tasks(), window, this));
     ctx->setContextProperty("dialogsApi", new OrbitalDialogs(m_bridge, window, this));
     ctx->setContextProperty("hubApi", new OrbitalHub(m_bridge->tasks(), window, this));
     auto pad = new OrbitalGamepad(this);

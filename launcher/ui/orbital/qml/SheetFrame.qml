@@ -22,8 +22,21 @@ FocusScope {
     opacity: open ? 1 : 0
     Behavior on opacity { NumberAnimation { duration: theme.durFast } }
 
+    // focus goes back to whatever had it before the sheet opened (stacked sheets pass returnTo explicitly)
+    property Item prevFocus: null
+    onOpenChanged: {
+        app.sheetCount += open ? 1 : -1
+        if (open) { const w = sf.Window.window; prevFocus = w && w.activeFocusItem !== sf ? w.activeFocusItem : null }
+    }
+    Component.onCompleted: { const l = app.sheetFrames; l.push(sf); app.sheetFrames = l }
     function show() { open = true }
-    function close() { if (!open) return; open = false; if (returnTo) returnTo.forceActiveFocus(); else app.goTab(app.tabIndex); returnTo = null; closed() }
+    function close() {
+        if (!open) return
+        open = false
+        const back = returnTo || prevFocus
+        if (back && back.visible && back.enabled) back.forceActiveFocus(); else app.goTab(app.tabIndex)
+        returnTo = null; prevFocus = null; closed()
+    }
 
     Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.5); MouseArea { anchors.fill: parent; onClicked: sf.close() } }
     Rectangle {

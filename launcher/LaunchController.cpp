@@ -557,8 +557,13 @@ void LaunchController::onSucceeded()
 
 void LaunchController::onFailed(QString reason)
 {
-    if (auto* shell = APPLICATION->orbitalBridge())
-        emit shell->toast(tr("%1 stopped with an error: %2 (see Logs)").arg(m_instance->name(), reason), true);
+    if (auto* shell = APPLICATION->orbitalBridge()) {
+        const auto code = m_launcher ? m_launcher->property("orbitalExitCode") : QVariant();
+        if (code.isValid())
+            emit shell->crashed(m_instance->id(), code.toInt());  // the crash doctor shows its own toast
+        else
+            emit shell->toast(tr("%1 stopped with an error: %2").arg(m_instance->name(), reason), true);
+    }
     if (m_instance->settings()->get("ShowConsoleOnError").toBool()) {
         APPLICATION->showInstanceWindow(m_instance, "console");
     }

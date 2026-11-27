@@ -18,7 +18,7 @@ Rectangle {
         source: av.account && av.account.hasFace ? av.account.faceUrl : ""
         smooth: false
         sourceSize: Qt.size(64, 64)
-        visible: av.account && av.account.hasFace && status === Image.Ready
+        visible: !!(av.account && av.account.hasFace) && status === Image.Ready
     }
     // no stored skin (e.g. Ely.by): crop the face + hat layer out of the skin file ourselves
     Image {
@@ -36,5 +36,17 @@ Rectangle {
             smooth: false
         }
     }
-    Icon { anchors.centerIn: parent; visible: !face.visible && !remote.visible; name: "user"; size: av.size * 0.55; color: theme.ink2 }
+    // no skin at all (offline, nothing fetched yet): the default player's head, Steve- or Alex-style like the game picks
+    Image {
+        id: dflt
+        anchors.fill: parent
+        anchors.margins: av.ring ? 2 : 0
+        visible: !face.visible && !remote.visible && status === Image.Ready
+        source: !face.visible && !remote.visible && av.account ? "image://orbital/skin/acc/0/" + (av.account.index !== undefined ? av.account.index : "") : ""
+        sourceClipRect: Qt.rect(8, 8, 8, 8)
+        smooth: false
+        cache: false
+        Image { anchors.fill: parent; source: dflt.source; sourceClipRect: Qt.rect(40, 8, 8, 8); smooth: false; cache: false }
+    }
+    Icon { anchors.centerIn: parent; visible: !face.visible && !remote.visible && !dflt.visible; name: "user"; size: av.size * 0.55; color: theme.ink2 }
 }

@@ -173,6 +173,7 @@ void LauncherPartLaunch::on_state(LoggedProcess::State state)
         case LoggedProcess::Crashed: {
             m_parent->setPid(-1);
             m_parent->instance()->setMinecraftRunning(false);
+            m_parent->setProperty("orbitalExitCode", m_process.exitCode());
             emitFailed(tr("Game crashed."));
             return;
         }
@@ -186,6 +187,7 @@ void LauncherPartLaunch::on_state(LoggedProcess::State state)
             // if the exit code wasn't 0, report this as a crash
             auto exitCode = m_process.exitCode();
             if (exitCode != 0) {
+                m_parent->setProperty("orbitalExitCode", exitCode);
                 emitFailed(tr("Game crashed."));
                 return;
             }

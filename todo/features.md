@@ -21,8 +21,8 @@ See [crash-doctor.md](crash-doctor.md).
 
 ## 3D skin preview
 - [x] Rotatable 3D player model in the account popover and Settings > Accounts
-- [ ] Skin manager as a native panel (upload, change model, cape picker)
-- [ ] Works for Microsoft, Ely.by and offline accounts (default Steve/Alex fallback when no skin)
+- [x] Skin manager as a native panel (SkinSheet.qml: upload, change model, cape picker)
+- [x] Works for Microsoft, Ely.by and offline accounts (default Steve/Alex head is a pre-cropped 8x8 face from the image provider, "skin/head")
 
 ## Jump back in (fast boot into the last world)
 - [ ] Decide scope (?): memory snapshots are not feasible. Realistic plan:

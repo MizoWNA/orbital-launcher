@@ -31,3 +31,6 @@ Replaces the classic game-log window. When the game stops with an error, the lau
 - Exit code is passed from LauncherPartLaunch via a dynamic property on the LaunchTask, then LaunchController::onFailed emits OrbitalBridge::crashed.
 - Missing-dependency and loader-mismatch only point at the Mods/Version tabs (no auto-install yet); memory fix is capped at 70% of RAM; "re-download" only renames damaged files named in the log (undoable).
 - Not done: relaunch-and-report, bisect helper, crash history, dependency auto-install. Fixes were not exercised against real crashes (only the diagnosis screen was verified visually with a fake report). The toast button is mouse/touch only; the same screen opens automatically when "Show the console if the game crashes" is on.
+
+## Status note
+- Fixes and Undo have only been verified on the diagnosis screen with a fake crash report; they have not run against a real crash.

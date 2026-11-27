@@ -119,11 +119,23 @@ QImage OrbitalSkins::defaultSkin(bool slim)
     p.fillRect(24, 8, 8, 8, hair);                  // back of the head
     p.fillRect(0, 10, 8, 2, hair);                  // sideburns
     p.fillRect(16, 10, 8, 2, hair);
-    p.fillRect(10, 12, 2, 2, QColor("#ffffff"));    // eyes
-    p.fillRect(14, 12, 2, 2, QColor("#ffffff"));
-    p.fillRect(10, 12, 1, 2, QColor("#3b4cc0"));
-    p.fillRect(15, 12, 1, 2, QColor("#3b4cc0"));
-    p.fillRect(11, 15, 4, 1, QColor("#8a4b3b"));    // mouth
+    {   // the front of the head (8,8 .. 16,16), pixel by pixel: hair, brow, eyes, nose, mouth
+        static const char* rows[8] = { "HHHHHHHH", "HHHHHHHH", "HSSSSSSH", "SSSSSSSS", "SWBSSBWS", "SSSNNSSS", "SSMMMMSS", "SSSSSSSS" };
+        const QColor eyeWhite("#f2f2f2"), eyeBlue("#3b4cc0"), nose = skin.darker(125), mouth("#8a4b3b");
+        for (int y = 0; y < 8; y++)
+            for (int x = 0; x < 8; x++) {
+                QColor c = skin;
+                switch (rows[y][x]) {
+                    case 'H': c = hair; break;
+                    case 'W': c = eyeWhite; break;
+                    case 'B': c = eyeBlue; break;
+                    case 'N': c = nose; break;
+                    case 'M': c = mouth; break;
+                    default: break;
+                }
+                p.fillRect(8 + x, 8 + y, 1, 1, c);
+            }
+    }
     fillBox(p, 16, 16, 8, 12, 4, shirt);            // body
     fillBox(p, 40, 16, aw, 12, 4, skin);            // right arm
     p.fillRect(40, 20, aw * 2 + 8, 4, shirt);

@@ -56,3 +56,8 @@ Goal: nothing opens as a separate window except OS file pickers and browser sign
 
 ## Reduced motion
 - [x] Audited: ungated animations (Btn, CoverArt, ToolTipLite, TaskDock spinners, ServerList pulse, Library nav slide) now follow theme.motion
+
+## D audit result (this pass)
+- Reachable from Orbital and converted: import-link errors and the Install modpack question (MainWindow), rename-folder, profile setup, blocked/optional mods, No-index-file, copy instance.
+- OrbitalSettings (~238-250, ~732) and ShortcutUtils already route through askConfirm / notify / waitForTask in Orbital mode; the QMessageBox/ProgressDialog code there is the classic fallback only.
+- Still classic: component JSON editor, legacy FTB import, Application.cpp updater/migration boxes.

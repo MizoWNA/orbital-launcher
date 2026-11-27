@@ -95,6 +95,7 @@
     <file>CrashDoctor.qml</file>
     <file>ChecklistSheet.qml</file>
         <file>CopySheet.qml</file>
+        <file>OnScreenKeyboard.qml</file>
     <file>BlockedModsSheet.qml</file>
 </qresource>
 </RCC>

@@ -53,7 +53,7 @@ FocusScope {
     property var focusInst: null          // instance under focus in the Library row (drives the hero)
     property var updates: ({})            // instanceId -> modpack update info
     property string discoverTarget: ""   // instance Discover installs mods/packs into
-    readonly property bool overlayOpen: sheet.open || accountsPop.open || dialogs.open || lightbox.open || iconSheet.open || exportSheet.open || shortcutSheet.open || javaSheet.open || aboutSheet.open || newsSheet.open || sheetCount > 0
+    readonly property bool overlayOpen: sheet.open || accountsPop.open || dialogs.open || lightbox.open || iconSheet.open || exportSheet.open || shortcutSheet.open || javaSheet.open || aboutSheet.open || newsSheet.open || sheetCount > 0 || osk.open
     readonly property var lib: libLoader.item
     property int sheetCount: 0            // SheetFrames currently open (they register themselves)
     property var sheetFrames: []
@@ -66,6 +66,7 @@ FocusScope {
     }
     function dismissOverlays() { sheet.open = false; accountsPop.open = false; lightbox.open = false; iconSheet.open = false; exportSheet.open = false; shortcutSheet.open = false; javaSheet.open = false; aboutSheet.open = false; newsSheet.open = false; for (const f of sheetFrames) if (f) f.open = false }
     // in-window sheets that replaced the classic dialogs
+    function openOsk(field) { osk.show(field) }
     function pickIcon(key, cb, back) { iconSheet.pick(key, cb, back) }
     function openSheet(kind, id, arg) {
         sheet.open = false
@@ -275,6 +276,7 @@ FocusScope {
     CopySheet { id: copySheet }
     SkinSheet { id: skinSheet }
     ChecklistSheet { id: checklistSheet }
+    OnScreenKeyboard { id: osk }
     BlockedModsSheet { id: blockedSheet }
     Connections { target: skinsApi; function onMessage(text, error) { app.showToast(text, error) } }
     Dialogs { id: dialogs }

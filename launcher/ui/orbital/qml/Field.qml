@@ -42,6 +42,10 @@ FocusScope {
                 clip: true
                 selectByMouse: true
                 onAccepted: f.accepted()
+                Keys.onPressed: (e) => {
+                    // with a controller in hand, Enter / A opens the on-screen keyboard instead of submitting
+                    if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && gamepad.usingPad && app.openOsk) { app.openOsk(f); e.accepted = true }
+                }
                 onTextEdited: f.edited()
                 Keys.onEscapePressed: (e) => { if (f.clearOnEscape && text.length) { text = ""; f.edited(); e.accepted = true } else e.accepted = false }
             }

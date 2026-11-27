@@ -17,3 +17,8 @@ Measure with the dev frame probe: `win.frameStats(label)` via `.claude-scratch/o
 - [ ] Move remaining synchronous bridge calls off the GUI thread (instance details, counts)
 - [ ] Image decode: async and sized for all hero/screenshot sources
 - [ ] 4K at 60 Hz budget check on integrated GPU
+
+## frameStats pass (perf data dir, ATM10 + 13 other instances, bench.js)
+- Steady states are healthy: library scrub p95 16.7ms, discover p95 16.9, servers p95 16.8, hub close p95 17ms.
+- First-use spikes (component creation): warm start max 747ms, first hub open 383ms, hub tab cycle max 709ms, first Settings open max 1225ms, Screenshots first open p95 58ms.
+- Follow-up: pre-create the hub tabs and Settings pages (Loader asynchronous) to shave the first-open hitch.

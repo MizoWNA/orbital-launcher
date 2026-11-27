@@ -954,6 +954,15 @@ void MainWindow::setCatBackground(bool enabled)
     view->viewport()->repaint();
 }
 
+// An error in the Orbital shell is a toast; the classic window keeps its message box.
+static void showProblem(MainWindow* w, const QString& text)
+{
+    if (auto* shell = w->orbitalBridge())
+        emit shell->toast(text, true);
+    else
+        CustomMessageBox::selectable(w, QObject::tr("Error"), text, QMessageBox::Critical)->show();
+}
+
 void MainWindow::runModalTask(Task* task)
 {
     if (auto* bridge = orbitalBridge()) {
@@ -1115,7 +1124,7 @@ void MainWindow::processURLs(QList<QUrl> urls)
                 auto [job, array] = api.getFile(addonId, fileId);
 
                 connect(job.get(), &Task::failed, this,
-                        [this](QString reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show(); });
+                        [this](QString reason) { showProblem(this, reason); });
                 connect(job.get(), &Task::succeeded, this, [this, array, addonId, fileId, &dl_url, &version] {
                     qDebug() << "Returned CFURL Json:\n" << array->toStdString().c_str();
                     auto doc = Json::requireDocument(*array);
@@ -1128,11 +1137,7 @@ void MainWindow::processURLs(QList<QUrl> urls)
                     // Have to use ensureString then use QUrl to get proper url encoding
                     dl_url = QUrl(version.downloadUrl);
                     if (!dl_url.isValid()) {
-                        CustomMessageBox::selectable(
-                            this, tr("Error"),
-                            tr("The modpack, mod, or resource %1 is blocked for third-parties! Please download it manually.").arg(fileName),
-                            QMessageBox::Critical)
-                            ->show();
+                        showProblem(this, tr("The modpack, mod, or resource %1 is blocked for third-parties! Please download it manually.").arg(fileName));
                         return;
                     }
 
@@ -1186,9 +1191,7 @@ void MainWindow::processURLs(QList<QUrl> urls)
                 }
 
                 if (encodedTarget.isEmpty()) {
-                    CustomMessageBox::selectable(this, tr("Error"), tr("Invalid import link: missing 'url' parameter."),
-                                                 QMessageBox::Critical)
-                        ->show();
+                    showProblem(this, tr("Invalid import link: missing 'url' parameter."));
                     continue;
                 }
 
@@ -1198,16 +1201,15 @@ void MainWindow::processURLs(QList<QUrl> urls)
 
                 // Validate: only allow http(s)
                 if (!target.isValid() || (target.scheme() != "https" && target.scheme() != "http")) {
-                    CustomMessageBox::selectable(this, tr("Error"), tr("Invalid import link: URL must be http(s)."), QMessageBox::Critical)
-                        ->show();
+                    showProblem(this, tr("Invalid import link: URL must be http(s)."));
                     continue;
                 }
 
-                const auto res = QMessageBox::question(
-                    this, tr("Install modpack"),
-                    tr("Do you want to download and import a modpack from:\n%1\n\nURL:\n%2").arg(target.host(), target.toString()),
-                    QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
-                if (res != QMessageBox::Yes) {
+                const auto question = tr("Do you want to download and import a modpack from:\n%1\n\nURL:\n%2").arg(target.host(), target.toString());
+                const bool accepted = orbitalBridge() ? orbitalBridge()->askConfirm(tr("Install modpack"), question, tr("Install"))
+                                                      : QMessageBox::question(this, tr("Install modpack"), question,
+                                                                              QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) == QMessageBox::Yes;
+                if (!accepted) {
                     continue;
                 }
 
@@ -1229,7 +1231,7 @@ void MainWindow::processURLs(QList<QUrl> urls)
 
             bool dl_success = false;
             connect(dl_job.get(), &Task::failed, this,
-                    [this](QString reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show(); });
+                    [this](QString reason) { showProblem(this, reason); });
             connect(dl_job.get(), &Task::succeeded, this, [&dl_success] { dl_success = true; });
 
             {  // drop stack
@@ -1263,11 +1265,8 @@ void MainWindow::processURLs(QList<QUrl> urls)
         }
 
         if (APPLICATION->instances()->count() <= 0) {
-            CustomMessageBox::selectable(this, tr("No instance!"),
-                                         tr("No instance available to add the resource to.\nPlease create a new instance before "
-                                            "attempting to install this resource again."),
-                                         QMessageBox::Critical)
-                ->show();
+            showProblem(this, tr("No instance available to add the resource to.\nPlease create a new instance before "
+                                            "attempting to install this resource again."));
             continue;
         }
         ImportResourceDialog dlg(localFileName, type, this);

@@ -59,6 +59,7 @@ Item {
             x: 8; y: 8; width: 304
             spacing: 2
             Text { Layout.leftMargin: 10; Layout.topMargin: 6; Layout.bottomMargin: 6; text: ap.launchFor ? "Play as…" : "Accounts"; color: theme.ink3; font.family: theme.ui; font.pixelSize: 12; font.weight: Font.DemiBold }
+            Text { visible: list.count === 0; Layout.leftMargin: 10; Layout.bottomMargin: 6; text: "No accounts yet. Add one under Manage accounts."; color: theme.ink3; font.family: theme.ui; font.pixelSize: 13 }
             ListView {
                 id: list
                 Layout.fillWidth: true

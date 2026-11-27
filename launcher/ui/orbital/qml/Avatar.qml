@@ -40,13 +40,12 @@ Rectangle {
     Image {
         id: dflt
         anchors.fill: parent
-        anchors.margins: av.ring ? 2 : 0
+        anchors.margins: Math.round(av.size * 0.15)
         visible: !face.visible && !remote.visible && status === Image.Ready
-        source: !face.visible && !remote.visible && av.account ? "image://orbital/skin/acc/0/" + (av.account.index !== undefined ? av.account.index : "") : ""
-        sourceClipRect: Qt.rect(8, 8, 8, 8)
+        source: !face.visible && !remote.visible && av.account ? "image://orbital/skin/head/0/" + (av.account.index !== undefined ? av.account.index : "") : ""
         smooth: false
         cache: false
-        Image { anchors.fill: parent; source: dflt.source; sourceClipRect: Qt.rect(40, 8, 8, 8); smooth: false; cache: false }
+        sourceSize: Qt.size(64, 64)
     }
     Icon { anchors.centerIn: parent; visible: !face.visible && !remote.visible && !dflt.visible; name: "user"; size: av.size * 0.55; color: theme.ink2 }
 }

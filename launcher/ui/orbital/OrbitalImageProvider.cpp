@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "OrbitalImageProvider.h"
 
+#include <QPainter>
+
 #include <QIcon>
 
 #include "Application.h"
@@ -63,6 +65,18 @@ QPixmap OrbitalImageProvider::requestPixmap(const QString& id, QSize* size, cons
             img = OrbitalSkins::normalizedCape(QImage(key));
         } else if (what == "default") {
             img = OrbitalSkins::defaultSkin(key == "slim");
+        } else if (what == "head") {
+            // skin/head/<rev>/<acc key>: just the face + hat layer, composited and enlarged with nearest-neighbour (for avatars)
+            const auto full = OrbitalSkins::accountSkin(key);
+            if (!full.isNull()) {
+                QImage head(8, 8, QImage::Format_ARGB32);
+                head.fill(Qt::transparent);
+                QPainter hp(&head);
+                hp.drawImage(0, 0, full.copy(8, 8, 8, 8));
+                hp.drawImage(0, 0, full.copy(40, 8, 8, 8));
+                hp.end();
+                img = head.scaled(64, 64, Qt::IgnoreAspectRatio, Qt::FastTransformation);
+            }
         }
         if (!img.isNull()) {
             if (size)

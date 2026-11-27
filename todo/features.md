@@ -7,8 +7,8 @@
 - [x] Overwrite-safe file copy (never writes through a shared hardlink)
 - [ ] Run a full dedupe through the UI on a same-volume throwaway instance set, incl. cancel
 - [x] Modpack installs adopt every mod into the store after they finish (new -> store entry, known -> link); setting is now ON by default
-- [~] Pre-seed from the store: use the pack's exact file list (Modrinth hashes, CurseForge project/file ids) to link known mods instead of downloading, then verify the hash
-- [ ] Show 'downloads avoided' in Settings > Storage
+- [x] Pre-seed from the store: use the pack's exact file list (Modrinth hashes, CurseForge project/file ids) to link known mods instead of downloading, then verify the hash
+- [x] Show "downloads avoided" in Settings > Storage
 - [ ] Count reflink savings in the stats; bound the per-instance preview list
 - [ ] Windows: rename over a file the game has open (kept as copy, untested)
 - [ ] Verify on Windows (NTFS hardlinks) and macOS (APFS clones)

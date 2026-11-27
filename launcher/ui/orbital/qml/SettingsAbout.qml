@@ -17,8 +17,10 @@ ColumnLayout {
                 Btn { small: true; icon: "link"; text: "Wiki"; onClicked: bridge.openHelp("wiki") }
                 Btn { small: true; icon: "link"; text: "Discord"; onClicked: bridge.openHelp("discord") }
                 Btn { small: true; icon: "link"; text: "Report a bug"; onClicked: bridge.openHelp("bug") } } }
-        SettingRow { label: "News"; help: "Refresh the news shown on Home"
-            Btn { small: true; icon: "refresh"; text: "Reload news"; onClicked: bridge.reloadNews() } }
+        SettingRow { label: "News"; help: "What's new with the launcher"
+            Row { spacing: 8
+                Btn { small: true; icon: "file"; text: "Read news"; onClicked: app.openSheet("news", "", "") }
+                Btn { small: true; icon: "refresh"; text: "Reload"; onClicked: bridge.reloadNews() } } }
     }
     SettingsHead { text: "Folders" }
     Panel {

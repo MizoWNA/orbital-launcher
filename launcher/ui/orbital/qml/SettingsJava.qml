@@ -26,6 +26,7 @@ ColumnLayout {
         function onChanged() { p.refreshArgs() }
     }
 
+    Connections { target: dialogsApi; function onJavaInstalled() { orbitalSettings.reloadJava(); p.libRev++ } }
     property int libRev: 0
     readonly property var library: { libRev; return orbitalSettings.javaLibrary() }
     function usedBy(name) { let n = 0; for (const i of bridge.instances) if (i.java && i.java.runtime === name) n++; return n }
@@ -91,7 +92,7 @@ ColumnLayout {
                 Btn { small: true; icon: "play"; text: "Test"; busy: p.testing
                     onClicked: { p.testing = true; p.testResult = ""; orbitalSettings.testJava(p.javaPath, p.jvmArgs, p.minMem, p.maxMem, parseInt(orbitalSettings.get("PermGen")) || 0) } }
                 Btn { small: true; icon: "refresh"; text: "Detect"; onClicked: orbitalSettings.reloadJava() }
-                Btn { small: true; visible: orbitalSettings.javaDownloader; icon: "dl"; text: "Download Java"; onClicked: orbitalSettings.openJavaDownloader() }
+                Btn { small: true; visible: orbitalSettings.javaDownloader; icon: "dl"; text: "Download Java"; onClicked: app.openSheet("java", "", "") }
             }
         }
     }

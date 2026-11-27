@@ -19,6 +19,7 @@ class ModrinthCreationTask final : public InstanceCreationTask {
 
         QCryptographicHash::Algorithm hashAlgorithm;
         QByteArray hash;
+        QByteArray sha1;  // optional, from the pack index
         QQueue<QUrl> downloads;
         bool required = true;
     };

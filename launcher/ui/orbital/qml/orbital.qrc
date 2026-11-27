@@ -62,6 +62,7 @@
     <file>SettingsOrbital.qml</file>
     <file>SettingsProxy.qml</file>
     <file>SettingsSlider.qml</file>
+    <file>SettingsStorage.qml</file>
     <file>SettingsStepper.qml</file>
     <file>SettingsText.qml</file>
     <file>SettingsTools.qml</file>
@@ -81,5 +82,12 @@
     <file>fonts/Silkscreen-Bold.ttf</file>
     <file>fonts/Silkscreen-Regular.ttf</file>
     <file>fonts/Sora.ttf</file>
+    <file>AboutSheet.qml</file>
+    <file>ExportSheet.qml</file>
+    <file>IconSheet.qml</file>
+    <file>JavaSheet.qml</file>
+    <file>NewsSheet.qml</file>
+    <file>SheetFrame.qml</file>
+    <file>ShortcutSheet.qml</file>
 </qresource>
 </RCC>

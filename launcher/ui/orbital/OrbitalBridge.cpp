@@ -40,6 +40,7 @@
 #include "OrbitalTasks.h"
 #include "ProblemProvider.h"
 #include "icons/IconList.h"
+#include "InstanceImportTask.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/World.h"
@@ -562,8 +563,14 @@ bool OrbitalBridge::rename(const QString& id, const QString& newName)
 
 void OrbitalBridge::changeIcon(const QString& id)
 {
-    if (selectInClassic(id))
-        m_window->on_actionChangeInstIcon_triggered();
+    if (inst(id))
+        emit sheetRequested("icon", id, QString());
+}
+
+void OrbitalBridge::setIcon(const QString& id, const QString& iconKey)
+{
+    if (auto i = inst(id))
+        i->setIconKey(iconKey);
     scheduleRebuild();
 }
 
@@ -593,20 +600,14 @@ void OrbitalBridge::copy(const QString& id)
 
 void OrbitalBridge::exportInstance(const QString& id, const QString& format)
 {
-    if (!selectInClassic(id))
-        return;
-    if (format == "mrpack")
-        m_window->on_actionExportInstanceMrPack_triggered();
-    else if (format == "flame")
-        m_window->on_actionExportInstanceFlamePack_triggered();
-    else
-        m_window->on_actionExportInstanceZip_triggered();
+    if (inst(id))
+        emit sheetRequested("export", id, format);
 }
 
 void OrbitalBridge::createShortcut(const QString& id)
 {
-    if (selectInClassic(id))
-        m_window->on_actionCreateInstanceShortcut_triggered();
+    if (inst(id))
+        emit sheetRequested("shortcut", id, QString());
 }
 
 void OrbitalBridge::remove(const QString& id)
@@ -624,7 +625,24 @@ void OrbitalBridge::undoTrash()
 
 void OrbitalBridge::addInstance(const QString& page)
 {
-    m_window->addInstance(QString(), {}, page);
+    handleAddInstance(QString(), {}, page);
+}
+
+void OrbitalBridge::handleAddInstance(const QString& url, const QMap<QString, QString>& extra, const QString& page)
+{
+    if (url.isEmpty()) {
+        emit sheetRequested("create", QString(), page);
+        return;
+    }
+    // a pack file that was dropped / opened: import it right away under its own name
+    auto task = new InstanceImportTask(QUrl::fromLocalFile(url), m_window, QMap<QString, QString>(extra));
+    const auto base = QFileInfo(url).completeBaseName();
+    InstanceName iname(base, "");
+    iname.setName(base);
+    task->setName(iname);
+    task->setGroup(APPLICATION->settings()->get("LastUsedGroupForNewInstance").toString());
+    task->setIcon("default");
+    m_tasks->run(APPLICATION->instances()->wrapInstanceTask(task), tr("Importing %1").arg(base));
 }
 
 void OrbitalBridge::importFile()
@@ -1072,7 +1090,7 @@ void OrbitalBridge::checkForUpdates()
 
 void OrbitalBridge::about()
 {
-    m_window->on_actionAbout_triggered();
+    emit sheetRequested("about", QString(), QString());
 }
 
 void OrbitalBridge::openHelp(const QString& which)

@@ -23,6 +23,7 @@ FocusScope {
     }
     Connections {
         target: bridge
+        function onSheetRequested(kind, id, arg) { app.openSheet(kind, id, arg) }
         function onHubRequested(id, tab) {
             app.dismissOverlays()
             app.goTab(1)
@@ -49,7 +50,7 @@ FocusScope {
     property var focusInst: null          // instance under focus in the Library row (drives the hero)
     property var updates: ({})            // instanceId -> modpack update info
     property string discoverTarget: ""   // instance Discover installs mods/packs into
-    readonly property bool overlayOpen: sheet.open || accountsPop.open || dialogs.open || lightbox.open
+    readonly property bool overlayOpen: sheet.open || accountsPop.open || dialogs.open || lightbox.open || iconSheet.open || exportSheet.open || shortcutSheet.open || javaSheet.open || aboutSheet.open || newsSheet.open
     readonly property var lib: libLoader.item
 
     function openSettings(section) {
@@ -58,7 +59,32 @@ FocusScope {
         if (v && v.item) v.item.openSection(section)
         else if (v) { v.active = true; Qt.callLater(function () { if (v.item) v.item.openSection(section) }) }
     }
-    function dismissOverlays() { sheet.open = false; accountsPop.open = false; lightbox.open = false }
+    function dismissOverlays() { sheet.open = false; accountsPop.open = false; lightbox.open = false; iconSheet.open = false; exportSheet.open = false; shortcutSheet.open = false; javaSheet.open = false; aboutSheet.open = false; newsSheet.open = false }
+    // in-window sheets that replaced the classic dialogs
+    function pickIcon(key, cb, back) { iconSheet.pick(key, cb, back) }
+    function openSheet(kind, id, arg) {
+        sheet.open = false
+        if (kind === "icon") { const i = instById(id); if (i) iconSheet.pick(i.iconKey, function (k) { bridge.setIcon(id, k) }, null) }
+        else if (kind === "export") exportSheet.show(id, arg || "zip")
+        else if (kind === "shortcut") shortcutSheet.show(id)
+        else if (kind === "java") javaSheet.show()
+        else if (kind === "about") aboutSheet.show()
+        else if (kind === "news") newsSheet.show()
+        else if (kind === "create") {
+            goTab(0); pendingCreate = arg || ""; createRetry.tries = 0; createRetry.restart()
+        }
+    }
+    property string pendingCreate: ""
+    Timer {
+        id: createRetry
+        interval: 80; repeat: true
+        property int tries: 0
+        onTriggered: {
+            const d = views.children[0].item
+            if (d) { stop(); d.openCreate(app.pendingCreate) }
+            else if (++tries > 40) stop()
+        }
+    }
     function goTab(i) {
         tabIndex = (i + tabNames.length) % tabNames.length
         Qt.callLater(function () { const v = views.children[tabIndex]; if (v && v.item && v.item.takeFocus) v.item.takeFocus(); else if (v) v.forceActiveFocus() })
@@ -226,6 +252,12 @@ FocusScope {
     OptionsSheet { id: sheet }
     AccountsPopover { id: accountsPop }
     Lightbox { id: lightbox }
+    IconSheet { id: iconSheet }
+    ExportSheet { id: exportSheet }
+    ShortcutSheet { id: shortcutSheet }
+    JavaSheet { id: javaSheet }
+    AboutSheet { id: aboutSheet }
+    NewsSheet { id: newsSheet }
     Dialogs { id: dialogs }
 
     // ---- global keys (children handle theirs first)

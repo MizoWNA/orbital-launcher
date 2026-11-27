@@ -1023,6 +1023,10 @@ void MainWindow::on_actionCopyInstance_triggered()
 
 void MainWindow::addInstance(const QString& url, const QMap<QString, QString>& extra_info, const QString& initialPage)
 {
+    if (auto* bridge = orbitalBridge()) {   // Orbital has its own in-window create / import flow
+        bridge->handleAddInstance(url, extra_info, initialPage);
+        return;
+    }
     QString groupName;
     do {
         QObject* obj = sender();

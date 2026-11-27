@@ -47,6 +47,14 @@ FocusScope {
         else if (detail) detailView.forceActiveFocus()
         else search.input.forceActiveFocus()
     }
+    // entry point for the "new instance" requests that used to open the classic dialog
+    function openCreate(page) {
+        detail = null
+        if (page === "vanilla") { view = "create"; createView.open() }
+        else if (page === "import") { view = "import"; importView.open("") }
+        else if (page === "import_ftb") { view = "browse"; kind = "modpack"; source = "ftbapp"; refresh(); search.input.forceActiveFocus() }
+        else open("", "")
+    }
     function open(k, q) {
         detail = null
         view = "browse"
@@ -324,7 +332,6 @@ FocusScope {
                     visible: dv.source !== "ftbapp"
                     onPicked: (v) => dv.sort = v
                 }
-                Btn { small: true; visible: dv.source === "ftb"; icon: "link"; text: "Legacy FTB packs"; onClicked: bridge.addInstance("legacy_ftb") }
                 Text { visible: dv.source === "ftb" || dv.source === "technic"; height: 34; verticalAlignment: Text.AlignVCenter; text: "This list loads pack by pack and can take a moment."; color: theme.ink3; font.family: theme.ui; font.pixelSize: 12 }
                 Text { visible: dv.source === "ftbapp"; height: 34; verticalAlignment: Text.AlignVCenter; text: "Packs found in your FTB App install, imported as new instances."; color: theme.ink3; font.family: theme.ui; font.pixelSize: 12 }
             }

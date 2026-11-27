@@ -18,6 +18,7 @@
 #include "net/ApiDownload.h"
 #include "net/ApiHeaderProxy.h"
 #include "net/NetJob.h"
+#include "minecraft/SharedModStore.h"
 
 #include "modplatform/ModIndex.h"
 #include "settings/INISettingsObject.h"
@@ -253,6 +254,23 @@ std::unique_ptr<MinecraftInstance> ModrinthCreationTask::createInstance()
     auto rootModpackUrl = QUrl::fromLocalFile(rootModpackPath);
     // TODO make this work with other sorts of resource
     QHash<QString, Resource*> resources;
+
+    // Shared mod storage: files the store already has are placed (and verified) from it instead of downloaded.
+    const bool useStore = APPLICATION->settings()->get("SharedModStorage").toBool();
+    const QString storeDir = FS::PathCombine(APPLICATION->dataRoot(), "shared-mods");
+    QVector<SharedModStore::Request> storeReqs;
+    if (useStore) {
+        for (auto& file : m_files) {
+            auto filePath = FS::PathCombine(rootModpackPath, FS::RemoveInvalidPathChars(file.path));
+            if (!rootModpackUrl.isParentOf(QUrl::fromLocalFile(filePath)))
+                continue;  // reported by the loop below
+            storeReqs.append({ filePath, {}, QString::fromLatin1(file.sha1.toHex()), QString::fromLatin1(file.hash.toHex()) });
+        }
+    }
+    const auto placedFromStore = useStore ? SharedModStore::prefillPumping(storeDir, storeReqs) : QVector<bool>();
+    QVector<SharedModStore::Request> learnReqs;
+    int reqIndex = 0;
+
     for (auto& file : m_files) {
         auto fileName = file.path;
         fileName = FS::RemoveInvalidPathChars(fileName);
@@ -263,6 +281,7 @@ std::unique_ptr<MinecraftInstance> ModrinthCreationTask::createInstance()
                          .arg(fileName));
             return nullptr;
         }
+        const bool fromStore = useStore && placedFromStore.value(reqIndex++, false);
         if (fileName.startsWith("mods/")) {
             auto* mod = new Mod(filePath);
             ModDetails d;
@@ -270,6 +289,12 @@ std::unique_ptr<MinecraftInstance> ModrinthCreationTask::createInstance()
             mod->setDetails(d);
             resources[file.hash.toHex()] = mod;
         }
+        if (fromStore) {
+            qDebug() << "Reused from shared mod storage:" << filePath;
+            continue;
+        }
+        if (useStore)
+            learnReqs.append(storeReqs.value(reqIndex - 1));
         if (file.downloads.empty()) {
             setError(tr("The file '%1' is missing a download link. This is invalid in the pack format.").arg(fileName));
             return nullptr;
@@ -328,6 +353,9 @@ std::unique_ptr<MinecraftInstance> ModrinthCreationTask::createInstance()
         }
         return nullptr;
     }
+
+    if (useStore)
+        SharedModStore::learnPumping(storeDir, learnReqs);
 
     QEventLoop ensureMetaLoop;
     QDir folder = FS::PathCombine(instance->modsRoot(), ".index");
@@ -412,6 +440,7 @@ bool ModrinthCreationTask::parseManifest(const QString& indexPath, std::vector<F
                 QJsonObject hashes = Json::requireObject(modInfo, "hashes");
                 file.hash = QByteArray::fromHex(Json::requireString(hashes, "sha512").toLatin1());
                 file.hashAlgorithm = QCryptographicHash::Sha512;
+                file.sha1 = QByteArray::fromHex(hashes["sha1"].toString().toLatin1());
 
                 // Do not use requireUrl, which uses StrictMode, instead use QUrl's default TolerantMode
                 // (as Modrinth seems to incorrectly handle spaces)

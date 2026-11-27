@@ -6,6 +6,7 @@
 #include <QObject>
 #include <QTimer>
 #include <QTimer>
+#include <QMap>
 #include <QVariant>
 
 class MainWindow;
@@ -79,6 +80,9 @@ class OrbitalBridge : public QObject {
     Q_INVOKABLE void remove(const QString& id);
     Q_INVOKABLE void undoTrash();
     Q_INVOKABLE void addInstance(const QString& page = QString());
+    /** Classic "add instance" entry points land here in Orbital mode: no URL opens the in-shell Discover / create views, a local pack file is imported straight away. */
+    void handleAddInstance(const QString& url, const QMap<QString, QString>& extra, const QString& page);
+    Q_INVOKABLE void setIcon(const QString& id, const QString& iconKey);
     Q_INVOKABLE void importFile();
     Q_INVOKABLE void importUrls(const QVariantList& urls);
     Q_INVOKABLE void pickHeroImage(const QString& id);
@@ -151,7 +155,9 @@ class OrbitalBridge : public QObject {
     void heroChanged(const QString& id);
     void toast(const QString& text, bool error);
     void classicUiRequested(bool classic);
-    void hubRequested(const QString& id, const QString& tab);   // open an instance's hub inside the shell
+    void hubRequested(const QString& id, const QString& tab);
+    // in-shell sheets that replace classic dialogs: kind = icon | export | shortcut | about | news | java | create
+    void sheetRequested(const QString& kind, const QString& id, const QString& arg);   // open an instance's hub inside the shell
 
    private:
     BaseInstance* inst(const QString& id) const;

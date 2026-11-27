@@ -36,6 +36,8 @@
  */
 
 #pragma once
+
+#include <functional>
 #include "Application.h"
 #include "BaseInstance.h"
 
@@ -52,6 +54,8 @@ struct Shortcut {
     QStringList extraArgs = {};
     QString iconKey = "";
     ShortcutTarget target;
+    /// when set, results and errors go here instead of a message box (text, isError)
+    std::function<void(const QString&, bool)> notify = {};
 };
 
 /// Create an instance shortcut on the specified file path

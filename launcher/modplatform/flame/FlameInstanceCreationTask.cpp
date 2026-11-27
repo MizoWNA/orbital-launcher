@@ -68,6 +68,7 @@
 #include "minecraft/World.h"
 #include "minecraft/mod/tasks/LocalResourceParse.h"
 #include "net/ApiDownload.h"
+#include "minecraft/SharedModStore.h"
 #include "ui/pages/modplatform/OptionalModDialog.h"
 
 static const FlameAPI api;
@@ -563,6 +564,15 @@ void FlameCreationTask::setupDownloadJob(QEventLoop& loop)
     m_filesJob.reset(new NetJob(tr("Mod Download Flame"), APPLICATION->network()));
     auto results = m_modIdResolver->getResults().files;
 
+    // Shared mod storage: placed (and verified) from the store when already known, downloaded otherwise
+    const bool useStore = APPLICATION->settings()->get("SharedModStorage").toBool();
+    const QString storeDir = FS::PathCombine(APPLICATION->dataRoot(), "shared-mods");
+    struct Item {
+        QString path;
+        const Flame::File* file;
+    };
+    QVector<Item> items;
+    QVector<SharedModStore::Request> reqs;
     for (const auto& result : results) {
         auto fileName = result.version.fileName;
         fileName = FS::RemoveInvalidPathChars(fileName);
@@ -576,13 +586,28 @@ void FlameCreationTask::setupDownloadJob(QEventLoop& loop)
         auto path = FS::PathCombine(m_stagingPath, relpath);
 
         if (!result.version.downloadUrl.isEmpty()) {
-            qDebug() << "Will download" << result.version.downloadUrl << "to" << path;
-            auto dl = Net::ApiDownload::makeFile(result.version.downloadUrl, path);
-            m_filesJob->addNetAction(dl);
+            items.append({ path, &result });
+            const bool sha1 = result.version.hash_type.compare("sha1", Qt::CaseInsensitive) == 0;
+            reqs.append({ path,
+                          { QString("cf:%1:%2").arg(result.projectId).arg(result.fileId) },
+                          sha1 ? result.version.hash : QString(),
+                          {} });
         }
     }
+    const auto placed = useStore ? SharedModStore::prefillPumping(storeDir, reqs) : QVector<bool>();
+    QVector<SharedModStore::Request> learnReqs;
+    for (int i = 0; i < items.size(); i++) {
+        if (placed.value(i, false))
+            continue;
+        const auto& result = *items[i].file;
+        qDebug() << "Will download" << result.version.downloadUrl << "to" << items[i].path;
+        m_filesJob->addNetAction(Net::ApiDownload::makeFile(result.version.downloadUrl, items[i].path));
+        learnReqs.append(reqs[i]);
+    }
 
-    connect(m_filesJob.get(), &NetJob::finished, this, [this, &loop]() {
+    connect(m_filesJob.get(), &NetJob::finished, this, [this, &loop, useStore, storeDir, learnReqs]() {
+        if (useStore)
+            SharedModStore::learnPumping(storeDir, learnReqs);
         m_filesJob.reset();
         validateOtherResources(loop);
     });

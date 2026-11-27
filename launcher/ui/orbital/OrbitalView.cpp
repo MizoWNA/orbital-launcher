@@ -18,6 +18,7 @@
 #include <algorithm>
 
 #include "OrbitalBridge.h"
+#include "OrbitalDialogs.h"
 #include "OrbitalGamepad.h"
 #include "OrbitalHub.h"
 #include "ui/MainWindow.h"
@@ -25,6 +26,7 @@
 #include "OrbitalMedia.h"
 #include "OrbitalPrefs.h"
 #include "OrbitalSettings.h"
+#include "OrbitalStorage.h"
 #include "OrbitalTasks.h"
 
 // Q_INIT_RESOURCE has to be expanded outside any namespace.
@@ -61,6 +63,8 @@ OrbitalView::OrbitalView(MainWindow* window, QWidget* parent) : QQuickWidget(par
     ctx->setContextProperty("orbitalTasks", m_bridge->tasks());
     ctx->setContextProperty("media", new OrbitalMedia(m_bridge, this));
     ctx->setContextProperty("orbitalSettings", new OrbitalSettings(this, this));
+    ctx->setContextProperty("orbitalStorage", new OrbitalStorage(m_bridge->tasks(), this));
+    ctx->setContextProperty("dialogsApi", new OrbitalDialogs(m_bridge, window, this));
     ctx->setContextProperty("hubApi", new OrbitalHub(m_bridge->tasks(), window, this));
     auto pad = new OrbitalGamepad(this);
     pad->setFallbackView(this);

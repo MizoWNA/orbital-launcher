@@ -300,6 +300,8 @@ set(MINECRAFT_SOURCES
 
     minecraft/GradleSpecifier.h
     minecraft/MinecraftInstance.cpp
+    minecraft/SharedModStore.h
+    minecraft/SharedModStore.cpp
     minecraft/MinecraftInstance.h
     minecraft/LaunchProfile.cpp
     minecraft/LaunchProfile.h
@@ -859,6 +861,8 @@ SET(LAUNCHER_SOURCES
     ui/orbital/OrbitalSources.cpp
     ui/orbital/OrbitalImageProvider.h
     ui/orbital/OrbitalImageProvider.cpp
+    ui/orbital/OrbitalDialogs.h
+    ui/orbital/OrbitalDialogs.cpp
     ui/orbital/OrbitalJava.h
     ui/orbital/OrbitalJava.cpp
     ui/orbital/OrbitalGamepad.h
@@ -873,6 +877,8 @@ SET(LAUNCHER_SOURCES
     ui/orbital/OrbitalResourceModel.cpp
     ui/orbital/OrbitalSettings.h
     ui/orbital/OrbitalSettings.cpp
+    ui/orbital/OrbitalStorage.h
+    ui/orbital/OrbitalStorage.cpp
     ui/orbital/OrbitalTasks.h
     ui/orbital/OrbitalTasks.cpp
     ui/orbital/OrbitalView.h

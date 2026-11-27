@@ -50,6 +50,7 @@
 #include "Application.h"
 #include "BuildConfig.h"
 #include "ui/dialogs/BlockedModsDialog.h"
+#include "ui/orbital/OrbitalPrompts.h"
 
 namespace FTB {
 
@@ -209,14 +210,10 @@ void PackInstallTask::onResolveModsSucceeded()
     if (anyBlocked) {
         qDebug() << "Blocked files found, displaying file list";
 
-        BlockedModsDialog message_dialog(m_parent, tr("Blocked files found"),
-                                         tr("The following files are not available for download in third party launchers.<br/>"
-                                            "You will need to manually download them and add them to the instance."),
-                                         m_blockedMods);
-
-        message_dialog.setModal(true);
-
-        if (message_dialog.exec() == QDialog::Accepted) {
+        if (OrbitalPrompts::blockedMods(m_parent, tr("Blocked files found"),
+                                        tr("The following files are not available for download in third party launchers.<br/>"
+                                           "You will need to manually download them and add them to the instance."),
+                                        m_blockedMods)) {
             qDebug() << "Post dialog blocked mods list: " << m_blockedMods;
             createInstance();
         } else {

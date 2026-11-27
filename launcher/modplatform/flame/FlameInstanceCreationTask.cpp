@@ -44,6 +44,8 @@
 #include "modplatform/flame/PackManifest.h"
 
 #include "Application.h"
+#include "ui/orbital/OrbitalPrompts.h"
+#include "ui/orbital/OrbitalBridge.h"
 #include "FileSystem.h"
 #include "InstanceList.h"
 #include "Json.h"
@@ -238,12 +240,17 @@ bool FlameCreationTask::updateInstance()
         m_processUpdateFileInfoJob = nullptr;
     } else {
         // We don't have an old index file, so we may duplicate stuff!
-        auto dialog = CustomMessageBox::selectable(m_parent, tr("No index file."),
-                                                   tr("We couldn't find a suitable index file for the older version. This may cause some "
-                                                      "of the files to be duplicated. Do you want to continue?"),
-                                                   QMessageBox::Warning, QMessageBox::Ok | QMessageBox::Cancel);
-
-        if (dialog->exec() == QDialog::DialogCode::Rejected) {
+        const QString title = tr("No index file."),
+                      text = tr("We couldn't find a suitable index file for the older version. This may cause some "
+                                "of the files to be duplicated. Do you want to continue?");
+        bool proceed = false;
+        if (auto* shell = APPLICATION->orbitalBridge()) {
+            proceed = shell->askConfirm(title, text, tr("Continue"));
+        } else {
+            auto* dialog = CustomMessageBox::selectable(m_parent, title, text, QMessageBox::Warning, QMessageBox::Ok | QMessageBox::Cancel);
+            proceed = dialog->exec() != QDialog::DialogCode::Rejected;
+        }
+        if (!proceed) {
             m_abort = true;
             return false;
         }
@@ -498,14 +505,11 @@ void FlameCreationTask::idResolverSucceeded(QEventLoop& loop)
     }
 
     if (!optionalFiles.empty()) {
-        OptionalModDialog optionalModDialog(m_parent, optionalFiles);
-        if (optionalModDialog.exec() == QDialog::Rejected) {
+        if (!OrbitalPrompts::optionalMods(m_parent, optionalFiles, &m_selectedOptionalMods)) {
             emitAborted();
             loop.quit();
             return;
         }
-
-        m_selectedOptionalMods = optionalModDialog.getResult();
     }
 
     // first check for blocked mods
@@ -538,14 +542,10 @@ void FlameCreationTask::idResolverSucceeded(QEventLoop& loop)
     if (anyBlocked) {
         qWarning() << "Blocked mods found, displaying mod list";
 
-        BlockedModsDialog message_dialog(m_parent, tr("Blocked mods found"),
-                                         tr("The following files are not available for download in third party launchers.<br/>"
-                                            "You will need to manually download them and add them to the instance."),
-                                         blocked_mods);
-
-        message_dialog.setModal(true);
-
-        if (message_dialog.exec()) {
+        if (OrbitalPrompts::blockedMods(m_parent, tr("Blocked mods found"),
+                                        tr("The following files are not available for download in third party launchers.<br/>"
+                                           "You will need to manually download them and add them to the instance."),
+                                        blocked_mods)) {
             qDebug() << "Post dialog blocked mods list:" << blocked_mods;
             copyBlockedMods(blocked_mods);
             setupDownloadJob(loop);

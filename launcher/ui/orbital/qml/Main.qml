@@ -72,6 +72,7 @@ FocusScope {
         if (kind === "icon") { const i = instById(id); if (i) iconSheet.pick(i.iconKey, function (k) { bridge.setIcon(id, k) }, null) }
         else if (kind === "export") exportSheet.show(id, arg || "zip")
         else if (kind === "shortcut") shortcutSheet.show(id)
+        else if (kind === "copy") copySheet.show(id)
         else if (kind === "java") javaSheet.show()
         else if (kind === "about") aboutSheet.show()
         else if (kind === "news") newsSheet.show()
@@ -116,6 +117,8 @@ FocusScope {
         // C++ code paths that used to open widget message boxes / input dialogs ask through here
         function onDialogRequested(id, mode, title, body, okText, danger, value) {
             if (mode === "choose") dialogs.choose(title, JSON.parse(value), "", (k) => bridge.dialogAnswered(id, true, k), () => bridge.dialogAnswered(id, false, ""), body)
+            else if (mode === "checklist") checklistSheet.ask(id, title, body, okText, JSON.parse(value))
+            else if (mode === "blocked") blockedSheet.ask(id, title, body)
             else if (mode === "prompt") app.prompt(title, body, value, okText, (v) => bridge.dialogAnswered(id, true, v), () => bridge.dialogAnswered(id, false, ""))
             else app.confirm(title, body, okText, danger, () => bridge.dialogAnswered(id, true, ""), () => bridge.dialogAnswered(id, false, ""))
         }
@@ -269,7 +272,10 @@ FocusScope {
     JavaSheet { id: javaSheet }
     AboutSheet { id: aboutSheet }
     NewsSheet { id: newsSheet }
+    CopySheet { id: copySheet }
     SkinSheet { id: skinSheet }
+    ChecklistSheet { id: checklistSheet }
+    BlockedModsSheet { id: blockedSheet }
     Connections { target: skinsApi; function onMessage(text, error) { app.showToast(text, error) } }
     Dialogs { id: dialogs }
 

@@ -46,6 +46,7 @@
 #include "net/NetUtils.h"
 #include "ui/InstanceWindow.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "ui/orbital/OrbitalPrompts.h"
 #include "ui/dialogs/MSALoginDialog.h"
 #include "ui/dialogs/ProfileSelectDialog.h"
 #include "ui/dialogs/ProfileSetupDialog.h"
@@ -360,7 +361,9 @@ void LaunchController::login()
     if (m_accountToUse->accountType() != AccountType::Offline) {
         if (m_actualLaunchMode == LaunchMode::Normal && !m_accountToUse->hasProfile()) {
             // Now handle setting up a profile name here...
-            if (ProfileSetupDialog dialog(m_accountToUse, m_parentWidget); dialog.exec() != QDialog::Accepted) {
+            const bool done = APPLICATION->orbitalBridge() ? OrbitalPrompts::profileSetup(m_accountToUse)
+                                                           : ProfileSetupDialog(m_accountToUse, m_parentWidget).exec() == QDialog::Accepted;
+            if (!done) {
                 emitAborted();
                 return;
             }

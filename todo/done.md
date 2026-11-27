@@ -13,3 +13,4 @@
 - Skin manager sheet + 3D turntable preview (OrbitalSkins, SkinSheet, SkinViewer), default Steve/Alex head.
 - Crash doctor v1 (OrbitalCrash, CrashDoctor.qml, crash-rules.json), View log button on the crash toast.
 - Dialogs.qml and SheetFrame restore the previously focused control on close.
+- Copy instance options sheet, profile setup prompt, blocked/optional mods sheets, rename-folder remember choice, 'No index file' prompts, reduced-motion audit

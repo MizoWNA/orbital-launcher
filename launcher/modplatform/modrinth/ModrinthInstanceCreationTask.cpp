@@ -1,6 +1,8 @@
 #include "ModrinthInstanceCreationTask.h"
 
 #include "Application.h"
+#include "ui/orbital/OrbitalPrompts.h"
+#include "ui/orbital/OrbitalBridge.h"
 #include "FileSystem.h"
 #include "InstanceList.h"
 #include "Json.h"
@@ -142,12 +144,17 @@ bool ModrinthCreationTask::updateInstance()
         }
     } else {
         // We don't have an old index file, so we may duplicate stuff!
-        auto* dialog = CustomMessageBox::selectable(m_parent, tr("No index file."),
-                                                    tr("We couldn't find a suitable index file for the older version. This may cause some "
-                                                       "of the files to be duplicated. Do you want to continue?"),
-                                                    QMessageBox::Warning, QMessageBox::Ok | QMessageBox::Cancel);
-
-        if (dialog->exec() == QDialog::DialogCode::Rejected) {
+        const QString title = tr("No index file."),
+                      text = tr("We couldn't find a suitable index file for the older version. This may cause some "
+                                "of the files to be duplicated. Do you want to continue?");
+        bool proceed = false;
+        if (auto* shell = APPLICATION->orbitalBridge()) {
+            proceed = shell->askConfirm(title, text, tr("Continue"));
+        } else {
+            auto* dialog = CustomMessageBox::selectable(m_parent, title, text, QMessageBox::Warning, QMessageBox::Ok | QMessageBox::Cancel);
+            proceed = dialog->exec() != QDialog::DialogCode::Rejected;
+        }
+        if (!proceed) {
             m_abort = true;
             return false;
         }
@@ -472,13 +479,12 @@ bool ModrinthCreationTask::parseManifest(const QString& indexPath, std::vector<F
                     for (const auto& file : optionalFiles) {
                         oFiles.push_back(file.path);
                     }
-                    OptionalModDialog optionalModDialog(m_parent, oFiles);
-                    if (optionalModDialog.exec() == QDialog::Rejected) {
+                    QStringList selectedMods;
+                    if (!OrbitalPrompts::optionalMods(m_parent, oFiles, &selectedMods)) {
                         emitAborted();
                         return false;
                     }
 
-                    auto selectedMods = optionalModDialog.getResult();
                     for (auto file : optionalFiles) {
                         if (selectedMods.contains(file.path)) {
                             file.required = true;

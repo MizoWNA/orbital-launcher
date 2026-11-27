@@ -15,6 +15,8 @@
 #include "DesktopServices.h"
 #include "FileIgnoreProxy.h"
 #include "FileSystem.h"
+#include "InstanceCopyPrefs.h"
+#include "InstanceCopyTask.h"
 #include "InstanceList.h"
 #include "MMCZip.h"
 #include "Markdown.h"
@@ -304,6 +306,61 @@ bool OrbitalDialogs::startExport(const QString& id, const QString& format, const
 
 // ------------------------------------------------------------------------------------------------
 // shortcut
+
+QVariantMap OrbitalDialogs::copyInfo(const QString& id) const
+{
+    auto instance = inst(id);
+    if (!instance)
+        return { { "ok", false } };
+    const auto fs = FS::statFS(instance->instanceRoot()).fsType;
+    QVariantList groups;
+    groups.push_back(QVariant::fromValue(pairOf("", tr("No group"))));
+    for (const auto& g : APPLICATION->instances()->getGroups())
+        groups.push_back(QVariant::fromValue(pairOf(g, g)));
+    return { { "ok", true },
+             { "name", tr("%1 (copy)").arg(instance->name()) },
+             { "group", APPLICATION->instances()->getInstanceGroup(id) },
+             { "groups", groups },
+             { "iconKey", instance->iconKey() },
+             { "cloneSupported", FS::canCloneOnFS(fs) },
+             { "linkSupported", FS::canLinkOnFS(fs) },
+#ifdef Q_OS_WIN
+             { "symNote", true }
+#else
+             { "symNote", false }
+#endif
+    };
+}
+
+bool OrbitalDialogs::copyInstance(const QString& id, const QVariantMap& o)
+{
+    auto instance = inst(id);
+    const auto name = o.value("name").toString().trimmed();
+    if (!instance || name.isEmpty())
+        return false;
+    InstanceCopyPrefs prefs;
+    prefs.enableCopySaves(o.value("saves", true).toBool());
+    prefs.enableKeepPlaytime(o.value("playtime", true).toBool());
+    prefs.enableCopyGameOptions(o.value("options", true).toBool());
+    prefs.enableCopyResourcePacks(o.value("resourcepacks", true).toBool());
+    prefs.enableCopyShaderPacks(o.value("shaders", true).toBool());
+    prefs.enableCopyServers(o.value("servers", true).toBool());
+    prefs.enableCopyMods(o.value("mods", true).toBool());
+    prefs.enableCopyScreenshots(o.value("screenshots", true).toBool());
+    const auto link = o.value("link").toString();
+    prefs.enableUseClone(link == "clone");
+    prefs.enableUseHardLinks(link == "hard");
+    prefs.enableUseSymLinks(link == "sym");
+    prefs.enableLinkRecursively(link == "sym" && o.value("recursive").toBool());
+    prefs.enableDontLinkSaves((link == "hard" || link == "sym") && o.value("dontLinkSaves").toBool());
+
+    auto task = new InstanceCopyTask(instance, prefs);
+    task->setName(name);
+    task->setGroup(o.value("group").toString());
+    task->setIcon(o.value("icon").toString().isEmpty() ? instance->iconKey() : o.value("icon").toString());
+    m_tasks->run(APPLICATION->instances()->wrapInstanceTask(task), tr("Copying %1").arg(instance->name()));
+    return true;
+}
 
 QVariantMap OrbitalDialogs::shortcutInfo(const QString& id) const
 {

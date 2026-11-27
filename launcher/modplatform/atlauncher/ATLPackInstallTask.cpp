@@ -59,6 +59,7 @@
 #include "Application.h"
 #include "BuildConfig.h"
 #include "ui/dialogs/BlockedModsDialog.h"
+#include "ui/orbital/OrbitalPrompts.h"
 
 namespace {
 bool isPathTraversal(const QString& basePath, const QString& entryName)
@@ -839,14 +840,10 @@ void PackInstallTask::downloadMods()
 
         qWarning() << "Blocked mods found, displaying mod list";
 
-        BlockedModsDialog messageDialog(nullptr, tr("Blocked mods found"),
+        if (OrbitalPrompts::blockedMods(nullptr, tr("Blocked mods found"),
                                         tr("The following files are not available for download in third party launchers.<br/>"
                                            "You will need to manually download them and add them to the instance."),
-                                        mods, "md5");
-
-        messageDialog.setModal(true);
-
-        if (messageDialog.exec() != 0) {
+                                        mods, "md5")) {
             qDebug() << "Post dialog blocked mods list:" << mods;
             for (const auto& blocked : mods) {
                 if (!blocked.matched) {

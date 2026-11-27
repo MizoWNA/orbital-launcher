@@ -78,9 +78,18 @@ QString askToUpdateInstanceDirName(BaseInstance* instance, const QString& oldNam
 
     // Ask if we should rename
     if (renamingMode == "AskEverytime" && shell()) {
-        if (!shell()->askConfirm(QObject::tr("Rename instance folder?"),
-                                 QObject::tr("Would you also like to rename the instance folder?\n\nOld name: %1\nNew name: %2").arg(oldName, newName),
-                                 QObject::tr("Rename folder")))
+        const auto choice = shell()->askChoice(
+            QObject::tr("Rename instance folder?"),
+            QObject::tr("Would you also like to rename the instance folder?\n\nOld name: %1\nNew name: %2").arg(oldName, newName),
+            { { "yes", QObject::tr("Rename the folder") },
+              { "no", QObject::tr("Keep the folder name") },
+              { "yes_always", QObject::tr("Rename the folder, and don't ask again") },
+              { "no_always", QObject::tr("Keep the folder name, and don't ask again") } });
+        if (choice == "yes_always")
+            APPLICATION->settings()->set("InstRenamingMode", "PhysicalDir");
+        else if (choice == "no_always")
+            APPLICATION->settings()->set("InstRenamingMode", "MetadataOnly");
+        if (choice != "yes" && choice != "yes_always")
             return QString();
     } else if (renamingMode == "AskEverytime") {
         auto checkBox = new QCheckBox(QObject::tr("&Remember my choice"), parent);

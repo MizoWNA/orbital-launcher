@@ -232,7 +232,7 @@ ColumnLayout {
                         anchors.right: parent.right
                         Rectangle { width: 9; height: 9; radius: 4.5; anchors.verticalCenter: parent.verticalCenter
                                     color: d.checking ? theme.ink3 : d.online ? theme.ok : theme.danger
-                                    SequentialAnimation on opacity { running: d.checking; loops: Animation.Infinite; NumberAnimation { to: 0.35; duration: 600 } NumberAnimation { to: 1; duration: 600 } } }
+                                    SequentialAnimation on opacity { running: d.checking && theme.motion; loops: Animation.Infinite; NumberAnimation { to: 0.35; duration: 600 } NumberAnimation { to: 1; duration: 600 } } }
                         Text { text: d.checking ? "Checking…" : d.online ? d.st.players + " / " + d.st.max : "Offline"; color: d.checking ? theme.ink3 : d.online ? theme.ink : theme.danger
                                font.family: theme.ui; font.pixelSize: 13; font.weight: Font.Medium }
                     }

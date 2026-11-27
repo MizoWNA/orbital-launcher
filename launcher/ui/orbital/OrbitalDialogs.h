@@ -42,6 +42,12 @@ class OrbitalDialogs : public QObject {
     // opts: {target: desktop|applications|other, name, kind: instance|world|server, world, server, account, icon}
     Q_INVOKABLE bool createShortcut(const QString& id, const QVariantMap& opts);
 
+    // ---- Copy instance
+    Q_INVOKABLE QVariantMap copyInfo(const QString& id) const;
+    // opts: {name, group, icon, saves, playtime, options, resourcepacks, shaders, servers, mods, screenshots,
+    //        link: copy|clone|hard|sym, recursive, dontLinkSaves}
+    Q_INVOKABLE bool copyInstance(const QString& id, const QVariantMap& opts);
+
     // ---- Java downloader
     Q_INVOKABLE QVariantList javaVendors() const;
     Q_INVOKABLE void loadJavaMajors(const QString& vendor, bool force = false);

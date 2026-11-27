@@ -69,9 +69,9 @@ FocusScope {
     SequentialAnimation {
         id: navAnim
         property int dir: 1
-        NumberAnimation { target: lib; property: "shift"; to: -navAnim.dir; duration: 190; easing.type: Easing.InCubic }
+        NumberAnimation { target: lib; property: "shift"; to: -navAnim.dir; duration: theme.motion ? 190 : 0; easing.type: Easing.InCubic }
         ScriptAction { script: { lib.runPending(); lib.shift = navAnim.dir } }
-        NumberAnimation { target: lib; property: "shift"; to: 0; duration: 340; easing.type: Easing.OutCubic }
+        NumberAnimation { target: lib; property: "shift"; to: 0; duration: theme.motion ? 340 : 0; easing.type: Easing.OutCubic }
     }
     function navigate(dir, fn) {
         if (navAnim.running) { navAnim.stop(); runPending() }

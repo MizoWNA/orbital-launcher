@@ -6,7 +6,7 @@ Rectangle {
     property bool shown: false
     visible: opacity > 0
     opacity: shown ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: 120 } }
+    Behavior on opacity { NumberAnimation { duration: theme.motion ? 120 : 0 } }
     z: 1000
     anchors.top: parent.bottom
     anchors.topMargin: 6

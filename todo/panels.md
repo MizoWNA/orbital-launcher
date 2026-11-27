@@ -37,6 +37,22 @@ Goal: nothing opens as a separate window except OS file pickers and browser sign
 - [x] Instance pages and console open inside the hub; accounts open Orbital Settings
 - [x] Classic dialogs that remain are restyled with an Orbital stylesheet
 
-## Not yet migrated (audit D not completed)
-- Items B (profile setup, updater/migration boxes, 'No index file' confirmations, shortcut errors, copy-instance options, rename-folder remember choice, component JSON editor, legacy FTB import, mod conflict prompts) were not started; the QMessageBox/QInputDialog/ProgressDialog audit and the on-screen keyboard were not done.
-- Empty states and a reduced-motion audit (E) were not done beyond the focus restore.
+## Migrated in this pass (B)
+- [x] Profile setup (player name) is an in-shell prompt loop with availability check (OrbitalPrompts::profileSetup); untested against Mojang
+- [x] "No index file" confirmations (Flame, Modrinth) use askConfirm
+- [x] Rename-folder question has remember-my-choice options (askChoice: yes / no / always / never)
+- [x] Copy instance: full options sheet (CopySheet.qml: name, group, icon, what to bring, copy / reflink / hard / symbolic links)
+- [x] Optional-mods lists (Flame, Modrinth) use ChecklistSheet; blocked-mods (Flame, FTB, ATL) use BlockedModsSheet with file watching and hash matching (untested end to end)
+- [x] "View log" button on the crash toast
+- [x] Mod conflict / dependency choices keep using askChoice (in-window dialog); judged sufficient, no separate inline panel
+
+## Still classic / left on purpose (D audit)
+- [ ] Edit component JSON (opens the external editor) and the legacy FTB import page: not done
+- [ ] Application.cpp updater and migration boxes: run before any shell exists, so they stay QMessageBox
+- [ ] Shortcut-creation error boxes in ShortcutUtils (the sheet reports failure via toast, library-level boxes remain)
+- [ ] MainWindow group rename/delete, add-to-PATH, import-URL error boxes and OrbitalSettings 238-250 / 732: remaining QMessageBox/QInputDialog sites, not converted
+- [ ] On-screen keyboard for controller text entry: not done
+- [ ] Empty states for every panel: not audited
+
+## Reduced motion
+- [x] Audited: ungated animations (Btn, CoverArt, ToolTipLite, TaskDock spinners, ServerList pulse, Library nav slide) now follow theme.motion

@@ -41,7 +41,7 @@ FocusScope {
             height: parent.height
             color: theme.accent
             opacity: 0.4
-            Behavior on width { NumberAnimation { duration: 150 } }
+            Behavior on width { NumberAnimation { duration: theme.motion ? 150 : 0 } }
         }
     }
     Rectangle {
@@ -55,7 +55,7 @@ FocusScope {
     }
 
     scale: mouse.pressed ? 0.97 : 1
-    Behavior on scale { NumberAnimation { duration: 100 } }
+    Behavior on scale { NumberAnimation { duration: theme.motion ? 100 : 0 } }
 
     Row {
         id: row

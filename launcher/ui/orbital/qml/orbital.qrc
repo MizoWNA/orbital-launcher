@@ -93,5 +93,8 @@
     <file>SkinViewer.qml</file>
     <file>crash-rules.json</file>
     <file>CrashDoctor.qml</file>
+    <file>ChecklistSheet.qml</file>
+        <file>CopySheet.qml</file>
+    <file>BlockedModsSheet.qml</file>
 </qresource>
 </RCC>

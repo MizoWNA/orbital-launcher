@@ -35,6 +35,7 @@
 #include "MMCTime.h"
 #include "OrbitalCatalog.h"
 #include "OrbitalJava.h"
+#include "OrbitalBlockedMods.h"
 #include "OrbitalPrefs.h"
 #include "OrbitalResourceModel.h"
 #include "OrbitalTasks.h"
@@ -594,8 +595,8 @@ void OrbitalBridge::renameGroup(const QString& from, const QString& to)
 
 void OrbitalBridge::copy(const QString& id)
 {
-    if (selectInClassic(id))
-        m_window->on_actionCopyInstance_triggered();
+    if (inst(id))
+        emit sheetRequested("copy", id, QString());
 }
 
 void OrbitalBridge::exportInstance(const QString& id, const QString& format)
@@ -1196,6 +1197,47 @@ QString OrbitalBridge::askChoice(const QString& title, const QString& body, cons
         arr.append(QJsonArray{ o.first, o.second });
     QString v = QString::fromUtf8(QJsonDocument(arr).toJson(QJsonDocument::Compact));
     return runDialog("choose", title, body, QString(), false, &v) ? v : QString();
+}
+
+bool OrbitalBridge::askChecklist(const QString& title, const QString& body, const QVariantList& items, const QString& okText, QStringList* selected)
+{
+    QString v = QString::fromUtf8(QJsonDocument(QJsonArray::fromVariantList(items)).toJson(QJsonDocument::Compact));
+    const bool ok = runDialog("checklist", title, body, okText, false, &v);
+    if (ok && selected) {
+        selected->clear();
+        for (const auto& k : QJsonDocument::fromJson(v.toUtf8()).array())
+            selected->append(k.toString());
+    }
+    return ok;
+}
+
+bool OrbitalBridge::askBlockedMods(const QString& title, const QString& body, QList<BlockedMod>& mods, const QString& hashType)
+{
+    m_blocked = new OrbitalBlockedMods(mods, hashType, this);
+    connect(m_blocked, &OrbitalBlockedMods::changed, this, &OrbitalBridge::blockedChanged);
+    QString v;
+    const bool ok = runDialog("blocked", title, body, QString(), false, &v);
+    delete m_blocked;
+    m_blocked = nullptr;
+    return ok;
+}
+
+QVariantMap OrbitalBridge::blockedState() const { return m_blocked ? m_blocked->state() : QVariantMap{}; }
+void OrbitalBridge::blockedStart() { if (m_blocked) m_blocked->start(); }
+void OrbitalBridge::blockedOpen(int index) { if (m_blocked) m_blocked->openOne(index); }
+void OrbitalBridge::blockedOpenMissing() { if (m_blocked) m_blocked->openAll(true); }
+void OrbitalBridge::blockedAddFolder()
+{
+    if (m_blocked)
+        m_blocked->addFolder(QFileDialog::getExistingDirectory(m_window, tr("Select the folder where you downloaded the mods"),
+                                                               QStandardPaths::writableLocation(QStandardPaths::DownloadLocation), QFileDialog::ShowDirsOnly));
+}
+void OrbitalBridge::blockedAddFile()
+{
+    if (!m_blocked)
+        return;
+    for (const auto& f : QFileDialog::getOpenFileNames(m_window, tr("Pick the downloaded files")))
+        m_blocked->addFile(f);
 }
 
 bool OrbitalBridge::waitForTask(Task* task, const QString& title)

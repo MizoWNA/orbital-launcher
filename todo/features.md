@@ -20,7 +20,7 @@
 See [crash-doctor.md](crash-doctor.md).
 
 ## 3D skin preview
-- [ ] Rotatable 3D player model in the account popover and Settings > Accounts
+- [x] Rotatable 3D player model in the account popover and Settings > Accounts
 - [ ] Skin manager as a native panel (upload, change model, cape picker)
 - [ ] Works for Microsoft, Ely.by and offline accounts (default Steve/Alex fallback when no skin)
 

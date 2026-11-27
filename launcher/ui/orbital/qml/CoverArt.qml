@@ -41,6 +41,6 @@ Item {
         asynchronous: true; cache: true
         fillMode: Image.PreserveAspectCrop
         opacity: status === Image.Ready ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 180 } }
+        Behavior on opacity { NumberAnimation { duration: theme.motion ? 180 : 0 } }
     }
 }

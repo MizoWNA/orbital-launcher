@@ -46,7 +46,7 @@ Item {
                         c.strokeStyle = theme.accent
                         c.beginPath(); c.arc(18, 18, 15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (p < 0 ? 0.25 : p)); c.stroke()
                     }
-                    RotationAnimation on rotation { running: ring.p < 0 && dock.visible; from: 0; to: 360; duration: 1200; loops: Animation.Infinite }
+                    RotationAnimation on rotation { running: ring.p < 0 && dock.visible && theme.motion; from: 0; to: 360; duration: 1200; loops: Animation.Infinite }
                 }
                 Icon { anchors.centerIn: parent; name: "dl"; size: 16; color: theme.ink }
             }
@@ -115,7 +115,7 @@ Item {
                         Rectangle {
                             Layout.fillWidth: true; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.12)
                             Rectangle { height: parent.height; radius: 2; width: parent.width * (indeterminate ? 0.3 : progress); color: state === "failed" ? theme.danger : state === "succeeded" ? theme.ok : theme.accent
-                                SequentialAnimation on x { running: indeterminate; loops: Animation.Infinite; NumberAnimation { from: 0; to: listView.width * 0.7; duration: 900 } NumberAnimation { to: 0; duration: 900 } } }
+                                SequentialAnimation on x { running: indeterminate && theme.motion; loops: Animation.Infinite; NumberAnimation { from: 0; to: listView.width * 0.7; duration: 900 } NumberAnimation { to: 0; duration: 900 } } }
                         }
                         Text { text: state === "failed" ? error : status; color: state === "failed" ? theme.danger : theme.ink3; font.family: theme.ui; font.pixelSize: 11; elide: Text.ElideRight; Layout.fillWidth: true }
                     }

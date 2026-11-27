@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <memory>
+
 #include <functional>
 
 #include <QObject>
@@ -16,6 +18,8 @@ class OrbitalTasks;
 class Task;
 class OrbitalCatalog;
 class OrbitalJava;
+class OrbitalBlockedMods;
+struct BlockedMod;
 class OrbitalPrefs;
 class QQmlEngine;
 
@@ -139,10 +143,21 @@ class OrbitalBridge : public QObject {
     QString askPrompt(const QString& title, const QString& label, const QString& value, const QString& okText, bool* accepted);
     /** Pick one of several options (key, label). Returns the key, or an empty string when cancelled. */
     QString askChoice(const QString& title, const QString& body, const QList<QPair<QString, QString>>& options);
+    /** Checklist: items are {key, label, note, on}. Returns false when cancelled; `selected` gets the checked keys. */
+    bool askChecklist(const QString& title, const QString& body, const QVariantList& items, const QString& okText, QStringList* selected);
+    /** Blocked-mods helper: watches the downloads folders and marks mods as they appear. Returns false on cancel. */
+    bool askBlockedMods(const QString& title, const QString& body, QList<BlockedMod>& mods, const QString& hashType);
+    Q_INVOKABLE QVariantMap blockedState() const;
+    Q_INVOKABLE void blockedStart();
+    Q_INVOKABLE void blockedOpen(int index);
+    Q_INVOKABLE void blockedOpenMissing();
+    Q_INVOKABLE void blockedAddFolder();
+    Q_INVOKABLE void blockedAddFile();
     /** Waits for a (tracked, possibly already running) task while showing it in the task pill. Returns true on success. */
     bool waitForTask(Task* task, const QString& title);
 
    signals:
+    void blockedChanged();
     void dialogRequested(int id, const QString& mode, const QString& title, const QString& body, const QString& okText, bool danger, const QString& value);
     void instancesChanged();
     void selectedIdChanged();
@@ -168,6 +183,7 @@ class OrbitalBridge : public QObject {
     struct DialogResult { bool done = false; bool ok = false; QString value; };
     QHash<int, DialogResult> m_dialogs;
     int m_nextDialog = 1;
+    OrbitalBlockedMods* m_blocked = nullptr;
     bool runDialog(const QString& mode, const QString& title, const QString& body, const QString& okText, bool danger, QString* value);
     QVariantMap buildInstance(BaseInstance* instance) const;
     QString heroFor(BaseInstance* instance) const;

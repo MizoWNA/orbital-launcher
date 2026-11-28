@@ -123,7 +123,7 @@ QVariantMap OrbitalCrash::last(const QString& id) const
 
 void OrbitalCrash::dismiss(const QString& id)
 {
-    if (m_last.remove(id) > 0)
+    if (m_last.remove(id))
         emit changed(id);
 }
 

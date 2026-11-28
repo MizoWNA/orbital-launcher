@@ -43,7 +43,7 @@ jobs:
         run: cmake --preset "$CMAKE_PRESET"
 
       - name: Build
-        run: cmake --build --preset "$CMAKE_PRESET" --config "$BUILD_TYPE"
+        run: cmake --build --preset "$CMAKE_PRESET" --config "$BUILD_TYPE" -- -k 0
 
       - name: Install
         run: cmake --install build --config "$BUILD_TYPE" --prefix install

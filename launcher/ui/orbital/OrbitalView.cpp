@@ -57,6 +57,12 @@ OrbitalView::OrbitalView(MainWindow* window, QWidget* parent) : QQuickWidget(par
     setFocusPolicy(Qt::StrongFocus);
     setAttribute(Qt::WA_AcceptTouchEvents);
 
+    // Bundled builds (AppImage) ship Qt's QML modules next to the binary
+    for (const char* rel : { "/qml", "/../qml", "/../../qml" }) {
+        const QString dir = QCoreApplication::applicationDirPath() + rel;
+        if (QFileInfo::exists(dir + "/QtQuick"))
+            engine()->addImportPath(QDir::cleanPath(dir));
+    }
     engine()->addImageProvider("orbital", new OrbitalImageProvider());
     auto ctx = rootContext();
     ctx->setContextProperty("bridge", m_bridge);

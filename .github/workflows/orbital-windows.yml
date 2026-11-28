@@ -1,0 +1,76 @@
+name: Orbital Windows
+
+# Temporary test build: Windows (MSVC, x64) zip attached to a GitHub release.
+# Run manually (Actions > Orbital Windows > Run workflow) or push a tag like orbital-test-1.
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "orbital-*"
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: bash
+    env:
+      BUILD_TYPE: Release
+      CMAKE_PRESET: windows_msvc
+      BUILD_PLATFORM: official
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - name: Setup dependencies
+        id: setup-dependencies
+        uses: ./.github/actions/setup-dependencies
+        with:
+          build-type: Release
+          artifact-name: Windows-MSVC
+          vcvars-arch: amd64
+          qt-version: 6.10.2
+
+      - name: Configure
+        run: cmake --preset "$CMAKE_PRESET"
+
+      - name: Build
+        run: cmake --build --preset "$CMAKE_PRESET" --config "$BUILD_TYPE"
+
+      - name: Install
+        run: cmake --install build --config "$BUILD_TYPE" --prefix install
+
+      # The upstream deploy step skips QML imports; the Orbital UI needs them.
+      - name: Bundle QML modules
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem install -Filter *.exe -Recurse | Where-Object { $_.Name -match 'prism|pinecone|orbital' -and $_.Name -notmatch 'updater|nsis' } | Select-Object -First 1
+          Write-Host "Deploying QML for $($exe.FullName)"
+          windeployqt --release --no-translations --qmldir launcher/ui/orbital/qml --dir $exe.DirectoryName $exe.FullName
+
+      - name: Zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType File -Path install/portable.txt -Force | Out-Null   # portable mode: keep data next to the exe
+          Compress-Archive -Path install/* -DestinationPath Orbital-Windows-x64.zip
+          (Get-Item Orbital-Windows-x64.zip).Length / 1MB
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Orbital-Windows-x64
+          path: Orbital-Windows-x64.zip
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" Orbital-Windows-x64.zip --title "Orbital ${GITHUB_REF_NAME}" --notes "Windows x64 test build of the Orbital launcher UI (work in progress). Unzip and run the .exe; data stays next to it." --prerelease
